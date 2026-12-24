@@ -1,0 +1,26 @@
+# Python & virtual environments
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+
+# Lean 4 build & Mathlib cache
+lean/.lake/
+
+# LaTeX build intermediates
+paper/*.aux
+paper/*.log
+paper/*.out
+paper/*.toc
+paper/*.xdv
+paper/*.fdb_latexmk
+paper/*.fls
+paper/*.synctex.gz
+
+# Internal agent handoff & scratch prompts (exclude from public GitHub release)
+HANDOFF_ANTIGRAVITY.md
+ANTIGRAVITY_KICKOFF_PROMPT.md
+outreach/
+
+# OS metadata
+.DS_Store

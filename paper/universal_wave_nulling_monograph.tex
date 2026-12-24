@@ -1,0 +1,505 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{multirow}
+\usepackage{xcolor}
+\usepackage{hyperref}
+\usepackage[margin=2.2cm]{geometry}
+\usepackage{caption}
+\usepackage{microtype}
+\graphicspath{{../}{./}}
+
+\definecolor{navy}{HTML}{1E3A5F}
+\definecolor{teal}{HTML}{0F766E}
+\hypersetup{
+  colorlinks=true,
+  linkcolor=navy,
+  citecolor=teal,
+  urlcolor=navy,
+  pdftitle={Synchronization-Invariant Wave Nulling: Wiring Topology as a Physical Degree of Freedom},
+  pdfauthor={Yuval Zirin}
+}
+
+\captionsetup{font=small,labelfont=bf}
+
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{corollary}[theorem]{Corollary}
+\newtheorem{remark}[theorem]{Remark}
+\newtheorem{definition}[theorem]{Definition}
+
+\title{\vspace{-1.0cm}\textbf{Synchronization-Invariant Wave Nulling:\\
+Wiring Topology as a Physical Degree of Freedom}}
+\author{Yuval Zirin\\[0.3em]
+\small\textit{Independent Research Preprint --- Complete Reproducible Package}}
+\date{December 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+Coherent wave arrays in acoustics, millimeter-wave phased arrays, optical nulling interferometry, and quantum emitter networks are frequently partitioned into $G$ unsynchronized or partially correlated clock, local-oscillator (LO), or laser-control domains. While existing literature addresses synchronization errors primarily through adaptive digital filtering or hardware phase-locked loops (PLLs), we show that the discrete \emph{assignment topology} $P$ mapping $N$ emitters to $G$ clock domains constitutes an independent physical degree of freedom requiring zero additional synchronization hardware (trading routing/cable layout rather than adding oscillators or PLLs), with rich phase-transition structure.
+
+We develop a unified mathematical, quantum-physical, and algorithmic framework establishing six main results:
+(i)~\textbf{Distributional Universality:} for arbitrary i.i.d.\ inter-clock phase distributions with coherence $|\mu|<1$ and i.i.d.\ per-channel jitter, the complete preference ordering over partitions and all finite-radius crossover thresholds are strictly distribution-invariant and governed by a purely geometric trace functional $\operatorname{Tr}(W_r M_P)$.
+(ii)~\textbf{Strengthened Dominance, Exact Algebraic Phase Diagrams, and Asymptotic Scaling Laws:} after correcting the Bessel normalization constant to $L=(t/2)^s/s!$, we extend proven near-pairing dominance among maximal-order partitions from $kr\le 1$ to $kr\le 9.55$ ($s=6$), and deliver computer-assisted Bernstein certificates (zero floating-point error) in $\mathbb{Z}[\sqrt{2}]$, $\mathbb{Z}[\sqrt{3}]$, and $\mathbb{Q}$ proving that lower-order partitions overtake maximal-order partitions at finite radii in 2D, on the 3D cube (via an exact 8-way degeneracy), and across all $6{,}435$ partitions of the 4D hypercube $Q_4$ (revealing a re-entrant $3\to 0\to 1\to 2$ order cascade). We further derive a closed-form $d$-dimensional hypercube transition law and exact asymptotic scaling theorems across three regimes: a sharp 2D \emph{Ring-vs.-Disk dichotomy} as $s=N/(2G)\to\infty$ ($O(1)$ ring ceiling $j_{0,1}=2.4048$ vs.\ linear disk growth $s-\frac{1}{2}s^{1/3}(\ln s)^{2/3}$), an exact fixed-group-size dichotomy as $G\to\infty$ ($s=1$ perfect-matching slopes $0.5530\,G$ on the ring at $h^*=2$ and $1.2061\,G$ on the disk at $h^*=8$ vs.\ $s=2$ universal $O(1)$ dipole constants $1.0347$ and $1.3002$), and the high-dimensional $Q_d$ \texttt{FACE}-vs.-\texttt{HALF} law $\frac{\sqrt{d}}{2}j_{\nu,1}+O(2^{-d/4})\sim\frac{1}{4}d^{3/2}$ with exactly two shell fold bifurcations ($d=5\to 6$ and $d=22\to 23$) plus an exact intermediate Order-$1$ Walsh--Hadamard phase (\texttt{PARITY}$_5$) overtaking \texttt{FACE} strictly before \texttt{HALF} on $Q_6$.
+(iii)~\textbf{Asymmetric Clock Allocation:} relaxing equal group sizes shatters arithmetic Order-$0$ barriers, yielding $+22.19\text{ dB}$ suppression on $(N=12,G=4)$ together with a newly identified \emph{clock-size phase transition} $(4,4,2,2)\to(6,2,2,2)$ at $kr^*=0.9675$.
+(iv)~\textbf{Topological Vortex Duality and Lam--Leung Obstruction:} extending alternating standing waves ($\ell=N/2$) to orbital angular momentum (OAM) vortex arrays $w_j=e^{i\ell\theta_j}/N$ inverts the optimal wiring via the modular law $s_{\mathrm{interleaved}}(\ell)=\operatorname{dist}(\ell,(N/G)\mathbb{Z})$ ($+39.0\text{ dB}$ reversal at $\ell=3$) and exposes a Lam--Leung roots-of-unity obstruction at $(N=12,G=3,\ell=4)$ that asymmetric $(6,3,3)$ allocation breaks by $+16.62\text{ dB}$.
+(v)~\textbf{Quantum Optics, Metrology, and Real Superconducting QPU Execution:} mapping grouped phase errors to block-dephasing quantum channels yields an exact closed-form \emph{QFI--Centroid Law} for balanced partitions ($N\ge 3$, preserving $100\%$ sensitivity iff every domain centroid $\mathbf{c}_g=\mathbf{0}$, a sufficiency condition that holds even for unbalanced partitions), $46\times$ lifetime enhancement ($836.8\tau_0$) and photon-number-dependent $G=3$ crossover reversal ($1$- vs.\ $2$-photon states, preserved under the full non-Hermitian $H_{\mathrm{eff}}^{(2)}=\Omega^{(2)}-\frac{i}{2}\Gamma^{(2)}$) in 3D Maxwell vector-QED subradiant rings, and both realistic full-density-matrix NISQ simulations and \textbf{experimental execution on a 156-qubit IBM Heron~r2 superconducting processor (\texttt{ibm\_fez}, Job ID \texttt{dcmkkje3bgfs73dtje40}, with correlated line jitter injected digitally via virtual-$R_z$ frame rotations at zero idle delay $\tau=0$)} across $N=4,6,8$ qubits demonstrating $2.65\times$--$3.52\times$ measurable parity Fisher information over the ideal noiseless product SQL ($7.68\times$ vs.\ contiguous wiring at $N=8$, CFI $=14.09$) and asymmetric $(4,2)$ DFS parity-wall breaking over balanced $(3,3)$ at $N=6$ (CFI $=7.95$ vs.\ $6.44$, $5.95\times$ vs.\ \texttt{HALVES}).
+(vi)~\textbf{Zero-Gap Convex Optimization and Scalable Co-Design:} augmenting circulant doubly nonnegative SDPs with metric, Tur\'an pigeonhole clique, and generalized hypermetric cuts achieves $100.000\%$ zero duality gap across tested circulant $G\in\{2,3,4\}$ benchmarks ($N\in\{8,12\}$, including post-crossover $G=2$ instances left loose by metric cuts, and $97.31\%$ on $(12,3)$ at $kr=1.6$); a balanced Potts solver scales to 3D Fibonacci spheres ($N=36, G=6$; $6.3\times 10^{24}$ partitions; $+20.0\text{ dB}$ over random wiring); and a differentiable PyTorch Sinkhorn optimizer scales fair constant-modulus joint co-design to $N=24, G=3$ ($1.58\times 10^9$ partitions) in 3D reverberant rooms while eliminating the \emph{single-clock collapse} artifact discovered in unconstrained robust beamforming.
+\end{abstract}
+
+\tableofcontents
+\newpage
+
+% ==============================================================================
+\section{Introduction and Cross-Disciplinary Context}
+% ==============================================================================
+Creating a spatially extended quiet, dark, or null zone around a target region $\Omega_r$ by destructive interference of $N$ coherent sources is a unifying primitive across wave physics and engineering: personal sound zones (PSZ) and networked loudspeaker arrays \cite{zhou2023,epain2026}, nulling interferometry for exoplanet imaging \cite{lawson2000}, optical bottle-beam traps for cold atoms \cite{isenhower2009}, millimeter-wave tiled phased arrays \cite{nokia2019,delos2018}, orbital angular momentum (OAM) circular antenna arrays \cite{oam2022}, and subradiant atomic-ring quantum memories \cite{asenjo2017,plankensteiner2020,atomicring2026}.
+
+In practical multi-channel hardware, distributing a single phase-coherent clock or local oscillator (LO) to all $N$ emitters is expensive or physically infeasible. Instead, emitters are grouped into $G$ hardware tiles, amplifiers, laser beams, or multiplexed microwave control lines \cite{nokia2019,epain2026}. Each group $g\in\{1,\dots,G\}$ shares a common phase offset $\beta_g$, while individual channels experience smaller residual errors $\varepsilon_j$.
+
+\subsection{Related Work and Positioning}
+A cross-disciplinary literature survey reveals that the combinatorial assignment of emitters to clock domains sits squarely in an unbridged gap between five established fields:
+\begin{itemize}
+\item \textbf{Combinatorics and Spherical Null Designs:} Hirao, Imamura, Nozaki, Sawa, and Tamaru \cite{hirao2026} recently characterized minimal signed null $t$-designs on the circle as pairs of regular polygons. Their analysis is purely combinatorial in polynomial spaces and does not connect to Bessel wave kernels, grouped phase noise, or finite-radius crossovers. Similarly, Germain, Moyano, and Zhu \cite{germain2024} relate vanishing Taylor orders of Laplacian eigenfunctions to angular Fourier moments without domain partitioning.
+\item \textbf{Acoustics, Personal Sound Zones, and Networked Arrays:} Zhou et al.\ \cite{zhou2023} design continuous digital filters robust to playback synchronization errors in distributed sound zones, while Epain et al.\ \cite{epain2026} quantify perceptual $\pm 1\,\mu\text{s}$ timing tolerances across networked Audio-over-Ethernet line-array amplifiers. Neither optimizes discrete emitter-to-amplifier wiring topology.
+\item \textbf{Tiled mm-Wave Phased Arrays and OAM Arrays:} Multi-die W-band phased arrays explicitly employ daisy-chained PLL/LO distribution across contiguous tiles \cite{nokia2019}, and system-level distributed-PLL models separate correlated reference noise from uncorrelated per-channel LO phase noise \cite{delos2018}. However, prior work treats tile assignment as fixed contiguous geometry and evaluates main-beam SNR/sidelobes rather than combinatorial optimization of finite-radius null zones. OAM uniform circular array studies \cite{oam2022} analyze mode generation and detection without grouped-clock aliasing laws.
+\item \textbf{Nulling Interferometry and Cyclotomic Algebra:} Splitting telescope arrays into self-nulling subarrays and phase chopping date to NASA/JPL and Darwin/LIFE interferometry \cite{lawson2000,lay2004}, focusing on asymptotic on-axis null depth ($r\to 0$). In algebra and antenna thinning, Lam and Leung \cite{lamleung2000} characterized vanishing sums of roots of unity and Oliveri, Donelli, and Massa \cite{oliveri2009} applied cyclic difference sets to sparse-array sidelobe control; here we connect Lam--Leung to grouped-clock OAM vortex obstructions and prove an exact Gauss--Paley $p\bmod 4$ minimax dichotomy across multi-mode prime-element vortex rings.
+\item \textbf{Quantum Optics, Block Coherence, and Correlated Metrology:} Subradiant atomic rings are an active platform for photon storage and excitation transport \cite{asenjo2017,plankensteiner2020,atomicring2026}, typically studied under uniform or independent single-atom disorder. Resource theories formalize block-dephasing CPTP channels \cite{blockcoh2021}, and quantum metrology analyses study spatially correlated Markovian dephasing \cite{jeske2014,corrnoise2026,spincat2026}. Our work bridges these lines by treating the $G$-domain partition itself as a geometric optimization variable, deriving an exact QFI--Centroid law, uncovering photon-number-dependent optimal domain switching in 2-photon vector QED, and applying asymmetric clock allocation to break parity walls in known Dipole-GHZ decoherence-free subspaces (DFS) on noisy NISQ hardware.
+\end{itemize}
+
+% ==============================================================================
+\section{Universal Model and Distributional Universality}
+% ==============================================================================
+Consider $N$ emitters with complex amplitudes $a_j\in\mathbb{C}$ and unit propagation directions $\mathbf{u}_j\in S^{d-1}\subset\mathbb{R}^d$ ($j=0,\dots,N-1$). A partition $P$ assigns each emitter to a clock domain $g(j)\in\{1,\dots,G\}$ with domain sizes $m_g = |\{j:g(j)=g\}|$ ($\sum_g m_g = N$). Under grouped phase errors $\beta_g$ and independent per-channel phase residuals $\varepsilon_j$, the normalized scalar wave field is
+\begin{equation}
+\label{eq:field}
+p(\mathbf{x}) = \sum_{j=0}^{N-1} a_j \exp\!\Big[i\big(k\,\mathbf{u}_j\cdot\mathbf{x} + \beta_{g(j)} + \varepsilon_j\big)\Big], \qquad k = \frac{2\pi}{\lambda}.
+\end{equation}
+Averaging $|p(\mathbf{x})|^2$ over an isotropic $d$-dimensional spherical shell $S^{d-1}(r)$ or solid ball $B^d(r)$ of radius $r$ reduces every pairwise interference term to a universal radial kernel of the dimensionless chord argument $kr\,d_{jk}$, where $d_{jk}=\|\mathbf{u}_j-\mathbf{u}_k\|_2$ \cite{dlmf}:
+\begin{equation}
+\label{eq:kernels}
+K_d^{\mathrm{shell}}(z) = \Gamma\!\left(\frac{d}{2}\right)\left(\frac{2}{z}\right)^{\frac{d}{2}-1} J_{\frac{d}{2}-1}(z), \qquad
+K_d^{\mathrm{ball}}(z) = \Gamma\!\left(\frac{d}{2}+1\right)\left(\frac{2}{z}\right)^{\frac{d}{2}} J_{\frac{d}{2}}(z),
+\end{equation}
+specializing to $J_0(z)$ and $2J_1(z)/z$ in 2D, $\operatorname{sinc}(z)=\sin(z)/z$ and $3j_1(z)/z$ in 3D, and $2J_1(z)/z$ and $8J_2(z)/z^2$ in 4D.
+
+Let $M_P\in\{0,1\}^{N\times N}$ be the partition membership matrix $(M_P)_{jk}=\mathbf{1}[g(j)=g(k)]$, and define the target Gram matrix $(W_r)_{jk} = a_j a_k^* K_d(kr\,d_{jk})$. For general correlated clocks with inter-clock coherence matrix $\Sigma_{ab}=\mathbb{E}[e^{i(\beta_a-\beta_b)}]$ and independent channel coherence $\nu=\mathbb{E}[e^{i\varepsilon_j}]$, the expected spatial mean squared pressure is
+\begin{equation}
+\label{eq:general_sigma}
+\mathbb{E}\langle |p|^2\rangle_{\Omega_r} = |\nu|^2 \sum_{j,k=0}^{N-1} (W_r)_{jk}\,\Sigma_{g(j),g(k)} + (1-|\nu|^2)\sum_{j=0}^{N-1}|a_j|^2.
+\end{equation}
+
+\begin{theorem}[Distributional Universality]
+\label{thm:univ}
+Suppose $\beta_1,\dots,\beta_G$ are i.i.d.\ random variables with characteristic value $\mu=\mathbb{E}[e^{i\beta_g}]$ satisfying $|\mu|<1$, and $\varepsilon_0,\dots,\varepsilon_{N-1}$ are i.i.d.\ with $\nu=\mathbb{E}[e^{i\varepsilon_j}]$ ($|\nu|>0$), independent of $\{\beta_g\}$. Then $\Sigma_{ab} = |\mu|^2 + (1-|\mu|^2)\delta_{ab}$, and for every partition $P$ (balanced or unbalanced),
+\begin{equation}
+\label{eq:univ}
+\mathbb{E}\langle |p|^2\rangle_{\Omega_r} = |\nu|^2|\mu|^2 \langle |p_0|^2\rangle_{\Omega_r} + |\nu|^2(1-|\mu|^2)\,E_{\mathrm{unif}}(P; r) + (1-|\nu|^2)\sum_{j=0}^{N-1}|a_j|^2,
+\end{equation}
+where $p_0(\mathbf{x})=\sum_j a_j e^{ik\mathbf{u}_j\cdot\mathbf{x}}$ is the synchronized field and $E_{\mathrm{unif}}(P;r) = \operatorname{Tr}(W_r M_P)$ is the energy under uniform independent clocks on $[0,2\pi)$. Consequently, the total ordering over all partitions $P$ and every critical crossover radius $kr^*$ are strictly independent of the clock and channel error distributions.
+\end{theorem}
+
+\begin{proof}
+Expanding $\mathbb{E}[e^{i(\beta_{g(j)}-\beta_{g(k)}+\varepsilon_j-\varepsilon_k)}]$ yields $1$ for $j=k$, $|\nu|^2$ for $j\neq k$ with $g(j)=g(k)$, and $|\nu|^2|\mu|^2$ for $g(j)\neq g(k)$. Separating the partition-independent baseline $|\nu|^2|\mu|^2\sum_{j,k}(W_r)_{jk} = |\nu|^2|\mu|^2\langle|p_0|^2\rangle_{\Omega_r}$ and diagonal noise floor $(1-|\nu|^2)\sum_j|a_j|^2$ leaves the strictly positive prefactor $|\nu|^2(1-|\mu|^2)$ multiplying $\operatorname{Tr}(W_r M_P)$.
+\end{proof}
+
+Theorem~\ref{thm:univ} transforms clock-wiring design from a noise-model-specific statistical problem into a deterministic combinatorial geometry problem. Independent 50{,}000-trial Monte Carlo checks under small Gaussian jitter ($\sigma_{\mathrm{clk}}=5^\circ,\sigma_{\mathrm{ch}}=1^\circ$) and bimodal discrete clock slips ($\{0^\circ,15^\circ\}$ with uniform channel jitter $[-3^\circ,3^\circ]$) confirm Eq.~\eqref{eq:univ} and the exact invariance of the $(N=12,G=3)$ crossover at $r/\lambda=0.2379$ (verified in \texttt{code/quiet\_zones\_full\_suite.py}).
+
+% ==============================================================================
+\section{Near-Pairing Dominance and Exact Algebraic Phase Diagrams}
+% ==============================================================================
+We first specialize to the canonical 2D regular $N$-gon with alternating signs $a_j=(-1)^j/N$ and $G$ balanced clocks ($N=2Gs$).
+
+\subsection{Cancellation Order, Corrected Normalization, and Extended Dominance}
+Demanding that all spatial Taylor derivatives of order $<s$ vanish at the origin for every realization of $\{\beta_g\}$ forces each clock group $g$ to satisfy independently $M_{g,l}=\sum_{j\in g}(-1)^j e^{il\theta_j}=0$ for $|l|<s$ \cite{germain2024}. By Vandermonde nonsingularity, this requires $m=N/G \ge 2s$; at equality $N=2Gs$, Corollary 3.10 of Hirao et al.\ \cite{hirao2026} proves that every maximal-order group consists of two regular $s$-gons of opposite signs, yielding exactly $G!$ unlabeled maximal-order partitions.
+
+For a group $g$ whose positive and negative $s$-gons are separated by folded angle $a_g\in(0,\pi]$ (scaled by $s$), Jacobi--Anger expansion and angular averaging give the coupling cost $F_s(a_g,t) = \sum_{q=1}^{\infty} J_{qs}(t)^2 [1-\cos(qa_g)]$ with $t=kr$. Using $|\sin(qa)|\le q\sin a$ for $a\in(0,\pi)$,
+\begin{equation}
+\label{eq:near_deriv}
+\frac{\partial_a F_s(a,t)}{\sin a} \ge J_s(t)^2 - \sum_{q\ge 2} q^2 J_{qs}(t)^2.
+\end{equation}
+
+\begin{remark}[Normalization Correction]
+In our earlier research note, the leading Bessel scaling constant was printed as $L=(t/2)^s$. The exact factorial normalization required for the alternating lower bound $J_s(t)\ge \frac{7}{8}L$ ($t\le 1$) and upper bound $J_{qs}(t)\le L(1/4)^{q-1}$ yielding $(7/8)^2 - \frac{977}{3375} = \frac{102847}{216000} > 0$ is $L = (t/2)^s / s!$.
+\end{remark}
+
+Evaluating Eq.~\eqref{eq:near_deriv} directly extends the proven dominance radius of adjacent-polygon pairing (\texttt{NEAR}) among all $G!$ maximal-order partitions far beyond the original $kr\le 1$ bound:
+
+\begin{proposition}[Strengthened Near-Pairing Dominance]
+\label{prop:near}
+Among all $G!$ maximal-order partitions for $N=2Gs$, the two rotationally equivalent adjacent-pair (\texttt{NEAR}) assignments strictly minimize $\mathbb{E}\langle|p|^2\rangle$ on every ring and disk of radius $0 < kr \le t_{\mathrm{suff}}(s)$, where $t_{\mathrm{suff}}(s)$ is the first positive root of $J_s(t)^2 - \sum_{q\ge 2} q^2 J_{qs}(t)^2 = 0$:
+\begin{align*}t_{\mathrm{suff}}(1)&=1.6163, & t_{\mathrm{suff}}(2)&=3.5925, & t_{\mathrm{suff}}(3)&=5.2471,\\ t_{\mathrm{suff}}(4)&=6.7639, & t_{\mathrm{suff}}(5)&=8.1918, & t_{\mathrm{suff}}(6)&=9.5469.\end{align*}
+\end{proposition}
+At $s=6, t=9.5469$, the truncated tail $\sum_{q\ge 25} q^2 J_{6q}(t)^2 = 6.32\times 10^{-320}$ is strictly negligible (Fig.~\ref{fig:near_bb}A).
+
+\subsection{Exact Algebraic Bernstein Certificates in 2D, 3D, and 4D}
+While Proposition~\ref{prop:near} governs competition \emph{within} the maximal-order class, a lower-order partition can overtake \texttt{NEAR} at a surprisingly small finite radius. To prove global optimality over the continuum of radii without floating-point error, we map each partition to its signed chord-multiplicity signature $c_h$, express squared chord lengths in exact algebraic rings ($\mathbb{Z}[\sqrt{2}]$ for $N=8$, $\mathbb{Z}[\sqrt{3}]$ for $N=12$, and exact $\mathbb{Q}$ for the 3D cube and 4D hypercube), bound alternating Bessel series via consecutive odd/even truncations, and convert differences to the Bernstein basis \cite{foufou}. Nonnegative Bernstein coefficients with strictly positive endpoint certify strict positivity across the entire continuum $(0, T]$; monotonicity of the crossover difference certifies uniqueness of the switch.
+
+\begin{table}[htbp]
+\centering
+\caption{Exact computer-assisted Bernstein certificates (zero floating-point error, verified via \texttt{code/run\_all.py} and \texttt{code/extended\_frontier\_suite.py}). Every alternating tail ratio satisfies $\rho_{\mathrm{tail}} \le 0.0253 \ll 1$.}
+\label{tab:certs}
+\footnotesize\setlength{\tabcolsep}{3.6pt}
+\begin{tabular}{@{}lllllll@{}}
+\toprule
+Geometry & Ring & Domain & Switch (Order) & Certified $kr^*$ Bracket & $r^*/\lambda$ & Valid to \\
+\midrule
+2D $(N=8,G=2)$ & $\mathbb{Z}[\sqrt{2}]$ & Ring & $2\to 1$ (\texttt{NEAR}$\to$\texttt{HALVES}) & $(1.43251253,\,1.43251254)$ & $0.22799$ & $1.6$ \\
+2D $(N=8,G=2)$ & $\mathbb{Z}[\sqrt{2}]$ & Disk & $2\to 1$ (\texttt{NEAR}$\to$\texttt{HALVES}) & $(1.80704248,\,1.80704249)$ & $0.28760$ & $2.0$ \\
+2D $(N=12,G=2)$ & $\mathbb{Z}[\sqrt{3}]$ & Ring & $3\to 0$ (\texttt{NEAR}$\to$\texttt{111222...}) & $(1.85129317,\,1.85129318)$ & $0.29464$ & $1.9$ \\
+2D $(N=12,G=3)$ & $\mathbb{Z}[\sqrt{3}]$ & Ring & $2\to 1$ (\texttt{NEAR}$\to$\texttt{NEXT}) & $(1.18916825,\,1.18916826)$ & $0.18926$ & $1.4$ \\
+2D $(N=12,G=3)$ & $\mathbb{Z}[\sqrt{3}]$ & Disk & $2\to 1$ (\texttt{NEAR}$\to$\texttt{NEXT}) & $(1.49472984,\,1.49472985)$ & $0.23789$ & $1.8$ \\
+3D Cube $(N=8,G=2)$ & $\mathbb{Q}$ & Shell & $2\to 0$ (8-way exact tie) & $(2.33031932,\,2.33031933)$ & $0.37088$ & $2.8$ \\
+3D Cube $(N=8,G=2)$ & $\mathbb{Q}$ & Ball & $2\to 0$ (8-way exact tie) & $(3.46967451,\,3.46967452)$ & $0.55222$ & $4.0$ \\
+4D $Q_4$ $(N=16,G=2)$ & $\mathbb{Q}$ & Shell & $3\to 0$ (all $6{,}435$ parts.) & $(3.19582614,\,3.19582615)$ & $0.50863$ & $4.2$ \\
+4D $Q_4$ $(N=16,G=2)$ & $\mathbb{Q}$ & Ball & $3\to 0$ (all $6{,}435$ parts.) & $(4.71300298,\,4.71300299)$ & $0.75010$ & $5.8$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Table~\ref{tab:certs} and Figure~\ref{fig:phase2d} reveal three striking phenomena beyond the original $(N=12,G=3)$ switch:
+\begin{enumerate}
+\item \textbf{Substantial Post-Crossover Gains:} In $(N=8,G=2)$ on the disk, \texttt{HALVES} (Order 1) overtakes \texttt{NEAR} (Order 2) at $r/\lambda=0.2876$ and achieves a $+2.96\text{ dB}$ ($49.4\%$) reduction in mean squared pressure by $kr=3.0$.
+\item \textbf{Extended Cascade and $J_0$ Nodal Rescue:} Extending $(N=12,G=3)$ past $kr=1.8$ reveals a full cascade \texttt{NEAR} $\to$ \texttt{NEXT} ($1.495$) $\to$ \texttt{111122332233} ($2.250$) $\to$ contiguous \texttt{SECTORS} ($2.634$). On the ring for $(12,2)$ and $(16,2)$, the Order-$0$ \texttt{SIGN} partition---worst near the origin---collapses near the first zero of $J_0(kr)$ at $kr=2.4048$, crossing over at $kr=2.1290$ where $J_0(kr)=J_3(kr)$ for $(12,2)$ and at $kr=2.2999$ where $J_0(kr)=J_4(kr)$ for $(16,2)$ (\emph{nodal rescue}).
+\item \textbf{Exact 8-Way Degeneracy on the 3D Cube and Re-Entrant 4D Cascade:} On the bipartite 3D cube ($N=8,G=2$), all $35$ partitions collapse into $6$ chord signatures; at $kr^*$, $3$ \texttt{FACES} (Order 2), $4$ collinear intermediate partitions, and $1$ \texttt{TETRA} (Order 0) tie simultaneously. On the 4D hypercube $Q_4$ ($N=16,G=2$, all $6{,}435$ partitions certified in $\mathbb{Q}$), the shell $S^3(r)$ exhibits a \emph{re-entrant} order cascade $3 \to 0$ ($3.196$) $\to 1$ ($4.684$) $\to 2$ ($5.863$) (Fig.~\ref{fig:dfs_q4}C).
+\end{enumerate}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\textwidth]{figures/fig1_phase_diagram.png}
+\caption{2D finite-radius phase diagrams: (A) $\mathbb{Z}[\sqrt{2}]$-certified Order $2\to 1$ switch in $(N=8,G=2)$ reaching $+3.0\text{ dB}$; (B) extended $(N=12,G=3)$ cascade culminating in contiguous sectors; (C) $\mathbb{Z}[\sqrt{3}]$-certified Order $3\to 0$ switch in $(12,2)$ and $J_0(kr)$ nodal rescue near $kr=2.405$.}
+\label{fig:phase2d}
+\end{figure}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.96\textwidth]{figures/fig2_near_dominance_and_broadband.png}
+\caption{(A) Strengthening of the near-pairing dominance bound among maximal-order partitions from $kr\le 1$ to $t_{\mathrm{suff}}(s)$ up to $kr=9.55$ ($s=6$). (B) Broadband disk energy across $150$--$1600\text{ Hz}$ for a $r_0=10\text{ cm}$ head-sized quiet zone, showing how speech weighting shifts the $(12,3)$ crossover from $816\text{ Hz}$ (monochromatic) to $1218\text{ Hz}$.}
+\label{fig:near_bb}
+\end{figure}
+
+\subsection{Universal \texorpdfstring{$d$}{d}-Dimensional Hypercube Law and Fold Bifurcation}
+\begin{theorem}[Universal $d$-Hypercube Transition Law]
+\label{thm:hypercube}
+Let $Q_d = \{\pm 1/\sqrt{d}\}^d \subset S^{d-1}$ ($N=2^d$) carry bipartite parity signs $s(\mathbf{v})=\prod_{i=1}^d \operatorname{sgn}(v_i)$ with $G=2$ clocks. Comparing the Order-$(d-1)$ facet partition (\texttt{FACE}, splitting along $v_1=\pm 1/\sqrt{d}$) against the Order-$0$ demihypercube partition (\texttt{HALF}, splitting by $s(\mathbf{v})=\pm 1$), Pascal's identity $\binom{d}{2k}-\binom{d-1}{2k}=\binom{d-1}{2k-1}$ yields the exact closed-form energy difference for all dimensions $d\ge 2$:
+\begin{equation}
+\label{eq:hypercube}
+E_{\mathrm{HALF}}(kr) - E_{\mathrm{FACE}}(kr) = \frac{1}{2^d}\sum_{k=1}^{\lfloor d/2\rfloor}\binom{d-1}{2k-1}\!\left[K_d\!\left(2kr\sqrt{\frac{2k-1}{d}}\right) + K_d\!\left(2kr\sqrt{\frac{2k}{d}}\right)\right].
+\end{equation}
+\end{theorem}
+
+Solving Eq.~\eqref{eq:hypercube} across $d=2,\dots,8$ (Fig.~\ref{fig:3d_scale}B) uncovers a non-trivial \textbf{first-order fold bifurcation} on the spherical shell $S^{d-1}(r)$ between $d=5$ and $d=6$ (Fig.~\ref{fig:quant_sdp}C): at $d=5$ ($N=32$), the first trough at $kr=4.837$ dips below zero ($-4.43\times 10^{-3}$), producing a switch at $kr^*=4.085$; at $d=6$ ($N=64$), the first trough lifts above zero ($+1.06\times 10^{-3}$ at $kr=5.140$), causing $kr^*$ to jump discontinuously to the second trough at $kr^*=6.784$. Volumetric integration over $B^d(r)$ smooths the oscillation, yielding monotonic growth $kr^*(d)\in\{2.37, 3.47, 4.71, 6.35, 7.98, 9.46, 10.96\}$.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\textwidth]{figures/fig4_3d_universal_scaling.png}
+\caption{(A) Exact $\mathbb{Q}$-certified 8-way degeneracy on the 3D cube ($N=8,G=2$). (B) Universal $d$-hypercube scaling $kr^*(d)$ for $d=2\dots 8$. (C) Large-scale 3D Fibonacci sphere ($N=36,G=6$; $6.3\times 10^{24}$ partitions) solved by Spectral+2-Opt Potts optimization, achieving $+20.0\text{ dB}$ over random wiring at $90.7\%$ of the exact spectral lower bound.}
+\label{fig:3d_scale}
+\end{figure}
+
+\subsection{Asymptotic Scaling Laws and Ring-vs.-Disk Dichotomy}
+\label{sec:asymptotics}
+To move beyond finite-$N$ certificates and predict the first crossover radius $kr^*$ analytically across large arrays and high dimensions, we establish exact asymptotic scaling theorems across three canonical limits (all verified to $6$--$10$ significant digits in \texttt{code/asymptotic\_\allowbreak scaling\_\allowbreak laws.py} and archived in \texttt{data/asymptotic\_\allowbreak scaling\_\allowbreak results.json}).
+
+\begin{theorem}[2D Ring-vs.-Disk Dichotomy as $s = N/(2G) \to \infty$]
+\label{thm:ring_disk}
+For any balanced partition $P$ of a regular $N$-gon ($N=2Gs$) with alternating signs $a_j=(-1)^j/N$, Jacobi--Anger expansion and Lommel's integral yield
+\begin{equation}
+\label{eq:bessel_decomp}
+E_{\mathrm{ring}}(P;t) = \sum_{m=0}^{\infty} c_m(P)\,J_m(t)^2, \qquad
+E_{\mathrm{disk}}(P;t) = \sum_{m=0}^{\infty} c_m(P)\,\mathcal{B}_m(t),
+\end{equation}
+where $\mathcal{B}_m(t) = \frac{2}{t^2}\int_0^t u\,J_m(u)^2\,du = J_m(t)^2 - J_{m-1}(t)J_{m+1}(t) > 0$ for all $t>0$, and $E_{\mathrm{ring}}(\mathrm{NEAR};t) = \frac{1}{G}\sum_{q\ge 1}(1-\cos(q\pi/G))J_{qs}(t)^2$. Holding $G$ fixed as $s\to\infty$:
+\begin{enumerate}
+\item \textbf{2D Ring ($S^1(r)$) Universal $O(1)$ Ceiling $j_{0,1}=2.4048255577\dots$:} For every even $G\ge 2$, the Order-$0$ partition \texttt{SIGN}$_G$ (assigning all $+1$ emitters to clocks $0,\dots,G/2-1$ and all $-1$ emitters to clocks $G/2,\dots,G-1$) has $c_0=1/G$, $c_s=0$, and exact energy $E_{\mathrm{ring}}(\mathrm{SIGN}_G;t)=\frac{1}{G}J_0(t)^2+\frac{2}{G}\sum_{q\ge 1}J_{2qs}(t)^2$, overtaking \texttt{NEAR} strictly below the first Bessel zero $j_{0,1}$ with super-exponential approach
+\begin{equation}
+\label{eq:ring_even}
+kr_{\mathrm{ring}}^*(2Gs,G) \;\le\; j_{0,1} - \sqrt{1-\cos(\pi/G)}\,\frac{J_s(j_{0,1})}{J_1(j_{0,1})}\big(1+o(1)\big) \;\longrightarrow\; j_{0,1}^-.
+\end{equation}
+For odd $G=3$ ($N=6s$), an exhaustive census of all $15$ period-$6$ balanced templates identifies $(0,0,1,2,1,2)^s$ with $c_0=2/9$, exact $J_s^2$ cancellation ($c_s=1/6=c_s(\mathrm{NEAR})$), and $\Delta c_{2s}=5/18-9/18=-2/9$, giving doubled super-exponential convergence $j_{0,1}-kr_{\mathrm{ring}}^*(6s,3) \ge \frac{J_{2s}(j_{0,1})}{J_1(j_{0,1})}(1+o(1)) \to 0^+$.
+\item \textbf{2D Disk ($B^2(r)$) Linear Growth $O(s)=O(N)$:} Because $\mathcal{B}_0(t)=J_0(t)^2+J_1(t)^2\sim \frac{2}{\pi t}>0$ never vanishes, Order-$0$ \texttt{SIGN} cannot win near $j_{0,1}$. Instead, Order-$1$ \texttt{HALVES} (global Potts optimum across all tested $s\in\{2,3,4,6\}$) has exact closed-form energy $E_{\mathrm{disk}}(\mathrm{HALVES}_{4s,2};t)=\frac{1}{4s^2}\sum_{m\ge 1\,\mathrm{odd}}\mathcal{B}_m(t)/\cos^2(\frac{m\pi}{4s})=\Theta(s^{-2})$ for $t\sim s$, whereas $\frac{1}{2}\mathcal{B}_s(t)$ transitions from exponentially small to $\Theta(s^{-4/3})$ across the Airy turning point $t=s$, yielding
+\begin{equation}
+\label{eq:disk_linear}
+kr_{\mathrm{disk},\,\mathrm{NEAR}\leftrightarrow\mathrm{HALVES}}^*(4s,2) \;=\; s - \frac{1}{2}\,s^{1/3}(\ln s)^{2/3} + O\!\left(s^{1/3}\ln\ln s\right) \;\sim\; s.
+\end{equation}
+\end{enumerate}
+\end{theorem}
+\emph{Proof sketch.} Expanding $J_0(t)\approx -J_1(j_{0,1})(t-j_{0,1})$ around $t=j_{0,1}$ and balancing $\frac{1}{G}J_0(t)^2$ against $\frac{1-\cos(\pi/G)}{G}J_s(j_{0,1})^2$ (or $\frac{2}{9}J_0(t)^2$ against $\frac{2}{9}J_{2s}(j_{0,1})^2$ for $G=3$) immediately gives Eq.~\eqref{eq:ring_even} and its $G=3$ analogue (numerically verified to $4$ digits: $G=2,s=12$ gap $3.285\times 10^{-8}$ vs.\ asymptotic $3.285\times 10^{-8}$; $G=4,s=10$ gap $1.590\times 10^{-6}$ vs.\ $1.590\times 10^{-6}$; $G=3,s=6$ gap $3.285\times 10^{-8}$ vs.\ $3.285\times 10^{-8}$, while for $s\le 3$ an Order-$1$ competitor wins earlier before shifting above $j_{0,1}$ for $s\ge 4$). On the disk, setting $t=s-\kappa s^{1/3}$ ($1\ll\kappa\ll s^{2/3}$) in the uniform Airy expansion of $J_s(t)$ gives $\mathcal{B}_s(t)\asymp s^{-4/3}\exp(-\frac{4\sqrt{2}}{3}\kappa^{3/2})$; matching against $E_{\mathrm{disk}}(\mathrm{HALVES}_{4s,2};s)=\Theta(s^{-2})$ fixes $\frac{4\sqrt{2}}{3}\kappa^{3/2}=\frac{2}{3}\ln s+O(\ln\ln s)$, i.e.\ $\kappa=\frac{1}{2}(\ln s)^{2/3}+O(\ln\ln s)$ (verified through $s=200$, $N=800$: $kr^*=8.7114\,[0.8711s]$ at $s=10$, $36.9627\,[0.9241s]$ at $s=40$, $95.0624\,[0.9506s]$ at $s=100$, and $193.0339\,[0.9652s]$ at $s=200$).
+
+\begin{proposition}[Fixed Group Size $m=2s$, Growing Clocks $G\to\infty$]
+\label{prop:fixed_s}
+Holding group size $m=2s$ fixed while $G\to\infty$ ($N=2Gs$) produces a sharp phase transition between $s=1$ (linear $O(G)$ scaling) and $s=2$ ($O(1)$ universal convergence):
+\begin{enumerate}
+\item \textbf{$s=1$ ($m=2, N=2G$) --- Exact Additive Perfect-Matching Law:} Every balanced $m=2$ partition is a perfect matching of $G$ disjoint pairs $\{i_g,j_g\}$ with step separations $h_g\in\{1,\dots,G\}$, so the energy difference decomposes additively: $\operatorname{Tr}(W_r(M_P-M_{\mathrm{NEAR}}))=\frac{2}{N^2}\sum_{g=1}^G[K_2(2t\sin\frac{\pi}{2G})+(-1)^{h_g}K_2(2t\sin\frac{\pi h_g}{2G})]$. Rescaling $u=\pi t/G$ as $G\to\infty$, the exact global threshold over all $(2G)!/(2^G G!)$ balanced partitions is the first positive root of $\inf_{h\ge 2}[K_2(u)+(-1)^h K_2(hu)]=0$:
+\begin{itemize}
+\item \textbf{Ring:} global infimum at $h^*=2$ ($J_0(u)+J_0(2u)=0 \implies u_{\mathrm{ring}}^*=1.73717926 \implies kr_{\mathrm{ring}}^*(2G,G)/G \to \mathbf{0.55296133}$).
+\item \textbf{Disk:} global infimum at $h^*=8$ ($\frac{J_1(u)}{u}+\frac{J_1(8u)}{8u}=0 \implies u_{\mathrm{disk}}^*=3.78903482 \implies kr_{\mathrm{disk}}^*(2G,G)/G \to \mathbf{1.20608724}$, confirmed by global Potts at $G=8,12,20$).
+\end{itemize}
+\item \textbf{$s=2$ ($m=4, N=4G$) --- Universal $O(1)$ Antipodal-Dipole Instability Constants:} As $G\to\infty$, each adjacent opposite-sign pair converges to a point tangential dipole; each \texttt{NEAR} clock holds two antipodal dipoles ($\alpha=\pi$) with pair energy $E^{\mathrm{dip}}(\alpha;t)\propto\sum_{m\ge 1} m^2 K_m(t)(1+\cos(m\alpha))$ ($K_m=J_m^2$ on ring, $\mathcal{B}_m$ on disk). Local and global destabilization $\partial_\alpha^2 E^{\mathrm{dip}}(\pi;t)=0$, i.e.\ $\sum_{m=1}^\infty (-1)^{m-1} m^4 K_m(t)=0$, yields monotone $O(1)$ limits:
+\begin{equation}
+\label{eq:s2_limits}
+kr_{\mathrm{ring}}^*(4G,G) \;\searrow\; \mathbf{1.03469925}, \qquad
+kr_{\mathrm{disk}}^*(4G,G) \;\searrow\; \mathbf{1.30017663},
+\end{equation}
+approaching from $(1.4325,1.8070)$ at $G=2$ to $(1.03483,1.30033)$ at $G=100$.
+\end{enumerate}
+\end{proposition}
+
+\begin{theorem}[High-Dimensional Hypercube $Q_d$ Law, Second Fold Bifurcation, and $Q_6$ Intermediate Phase]
+\label{thm:qd_asymp}
+For the $d$-hypercube $Q_d$ ($N=2^d, G=2$) of Theorem~\ref{thm:hypercube}:
+\begin{enumerate}
+\item \textbf{Exact {\normalfont\texttt{FACE}}-vs.-{\normalfont\texttt{HALF}} $d^{3/2}$ Law:} Let $\nu=\frac{d}{2}-1$ on $S^{d-1}(r)$ and $\nu=\frac{d}{2}$ on $B^d(r)$, and let $a_1\approx 1.85575708$ be the first negative zero of $\mathrm{Ai}(-z)$. Then
+\begin{equation}
+\label{eq:qd_asymp}
+kr_{\mathrm{shell/ball},\,\mathrm{FACE}\leftrightarrow\mathrm{HALF}}^*(Q_d) \;=\; \frac{\sqrt{d}}{2}\,j_{\nu,1} + O(2^{-d/4}) \;=\; \frac{1}{4}\,d^{3/2} + \frac{a_1}{2^{4/3}}\,d^{5/6} + O(d^{1/6}),
+\end{equation}
+providing an exact \texttt{FACE}-vs.-\texttt{HALF} law and a rigorous upper bound on the global $Q_d$ crossover.
+\item \textbf{Two and Only Two Shell Fold Bifurcations:} Beyond Fold~\#1 ($d=5\to 6$: $4.084515\to 6.784322$), bulk-chord interference creates one further discrete shell jump---\textbf{Fold~\#2 at $d=22\to 23$} ($32.956455\to 36.959230$, $+4.003$)---after which $\binom{d}{d/2}(d/2)^{-d/4}\sim (32/d)^{d/4}\to 0$ permanently suppresses all bulk chords ($d\ge 28$).
+\item \textbf{Intermediate Optimal Phase on $Q_6$ (Codimension-$1$ Character {\normalfont\texttt{PARITY}}$_5$):} While global Potts on $Q_5$ ($N=32$) confirms a direct \texttt{FACE}$\to$\texttt{HALF} transition ($4.084515$ shell, $6.354655$ ball), on $Q_6$ ($N=64$) the Order-$1$ Walsh--Hadamard character $\chi_S(\mathbf{v})=\prod_{j=1}^5(\sqrt{6}\,v_j)\in\{\pm 1\}$ (\texttt{PARITY}$_5$, multiplicity $\binom{6}{5}=6$, Hamming signature $[64,-64,640,-640,320,-320,0]$) cancels all middle Hamming weights $h\in\{0,2,3,4,6\}$ against \texttt{FACE} ($[64,-320,640,-640,320,-64,0]$), yielding the exact two-term identity
+\begin{equation}
+\label{eq:q6_parity5}
+E_{Q_6}(\mathrm{PARITY}_5;t) - E_{Q_6}(\mathrm{FACE};t) \;=\; \frac{1}{16}\!\left[K_6\!\left(\sqrt{\tfrac{2}{3}}\,t\right) - K_6\!\left(\sqrt{\tfrac{10}{3}}\,t\right)\right].
+\end{equation}
+Consequently, \texttt{PARITY}$_5$ overtakes \texttt{FACE} strictly before \texttt{HALF} on \emph{both} the 6D shell ($kr_{\mathrm{shell}}^*(Q_6)=\mathbf{6.256930} < 6.784322$, confirmed exact global Potts optimum at $kr=6.50$: $9.487\times 10^{-3}$ vs.\ $1.030\times 10^{-2}$ for \texttt{FACE} and $1.127\times 10^{-2}$ for \texttt{HALF}) and the 6D ball ($kr_{\mathrm{ball}}^*(Q_6)=\mathbf{7.890768} < 7.979343$).
+\end{enumerate}
+\end{theorem}
+\emph{Proof sketch.} In Eq.~\eqref{eq:hypercube}, evaluating at the nearest-neighbor chord zero $z_1=2t/\sqrt{d}=j_{\nu,1}=\nu+a_1\nu^{1/3}+O(\nu^{-1/3})$ gives higher-Hamming chords $z_h=\sqrt{h}\,z_1$ ($h\ge 2$) a Bessel-prefactor suppression $(z_1/z_h)^\nu = h^{-\nu/2}\le 2^{-\nu/2}\sim 2^{-d/4}$ that exponentially dominates $\binom{d-1}{h}/(d-1)$ once $d\ge 28$, locking the root onto $z_1=j_{\nu,1}$ to $O(2^{-d/4})$ (50-digit \texttt{mpmath} check at $d=100$: shell $280.364515257$ vs.\ $280.364515256$, error $+1.30\times 10^{-9}$; ball $285.584495847$ vs.\ $285.584495801$, error $+4.62\times 10^{-8}$). For $Q_6$, $\mathrm{PARITY}_5$ flips sign on every edge $h=1$ of the $5$ active coordinates and preserves sign on the $6$th coordinate, giving signed pair count $+16\cdot(1-5)=-64$ at $h=1$ vs.\ $-320$ for \texttt{FACE}, an exact difference of $+256$ at $h=1$ and $-256$ at $h=5$ (with $256/64^2=1/16$ and chords $2\sqrt{1/6}=\sqrt{2/3}$, $2\sqrt{5/6}=\sqrt{10/3}$).
+
+\begin{table}[htbp]
+\centering
+\caption{Summary of exact asymptotic crossover scaling laws verified in \texttt{code/asymptotic\_\allowbreak scaling\_\allowbreak laws.py} (\texttt{data/asymptotic\_\allowbreak scaling\_\allowbreak results.json}).}
+\label{tab:asymp}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}llll@{}}
+\toprule
+Regime & Domain & Exact Asymptotic Law & Key Numerical Verification \\
+\midrule
+2D $G$ fixed, $s\to\infty$ & Ring $S^1$ & $kr^*\le j_{0,1}-c_G J_s(j_{0,1})/J_1(j_{0,1})\to 2.4048^-$ & $G=2,s=12$: gap $3.285\times 10^{-8}$ ($G=3,s=6$: $J_{2s}$) \\
+2D $G=2$, $s\to\infty$ & Disk $B^2$ & $kr^*=s-\tfrac{1}{2}s^{1/3}(\ln s)^{2/3}+O(s^{1/3}\ln\ln s)$ & $s=200\,(N=800)$: $193.0339 = 0.9652\,s$ \\
+2D $s=1\,(m=2), G\to\infty$ & Ring / Disk & $0.55296133\,G$ ($h^*=2$) / $1.20608724\,G$ ($h^*=8$) & Exact global perfect-matching infimum \\
+2D $s=2\,(m=4), G\to\infty$ & Ring / Disk & $kr^*\searrow 1.03469925$ / $1.30017663$ & $G=100$: $1.03483$ (Ring), $1.30033$ (Disk) \\
+$Q_d$ \texttt{FACE}$\leftrightarrow$\texttt{HALF}, $d\to\infty$ & $S^{d-1}$ / $B^d$ & $\frac{\sqrt{d}}{2}j_{\nu,1}+O(2^{-d/4})\sim\frac{1}{4}d^{3/2}+\frac{a_1}{2^{4/3}}d^{5/6}$ & $d=100$: err $1.30\times 10^{-9}$ ($S^{99}$), $4.62\times 10^{-8}$ ($B^{100}$) \\
+$Q_d$ Shell Folds \& $Q_6$ & $S^{d-1}$ / $B^d$ & Folds $d=5\to 6$, $22\to 23$; \texttt{PARITY}$_5$ on $Q_6$ & $Q_6$: $6.2569<6.7843$ (Shell), $7.8908<7.9793$ (Ball) \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+% ==============================================================================
+\section{Asymmetric Clock Allocation and Topological Vortex Duality}
+% ==============================================================================
+Two hidden symmetries in the baseline problem---equal clock loads ($m_1=\dots=m_G$) and alternating standing-wave weights ($w_j=(-1)^j/N$)---conceal dramatic physical phenomena once relaxed.
+
+\subsection{Shattering Order-\texorpdfstring{$0$}{0} Parity Walls via Asymmetric Allocation}
+For $(N=12,G=4)$ with alternating signs, equal-sized groups have odd size $m=3$, making intra-clock sign balance impossible: all $15{,}400$ balanced partitions are trapped at Order $0$. Relaxing equal loads (while requiring every clock to drive at least $2$ emitters) shatters this parity wall (Fig.~\ref{fig:dfs_q4}B):
+\begin{itemize}
+\item At $kr=0.4$, asymmetric $(4,4,2,2)$ allocation achieves Order-$1$/$2$ cancellation and suppresses disk energy by \textbf{$+22.19\text{ dB}$} relative to the best balanced $(3,3,3,3)$ partition ($+14.91\text{ dB}$ at $kr=0.8$).
+\item \textbf{Clock-Size Phase Transition:} At the exact critical radius $kr^* = 0.967481$ ($r^*/\lambda = 0.15398$), the optimal load distribution itself undergoes a phase transition from $(4,4,2,2)$ to the more skewed $(6,2,2,2)$ (beating balanced wiring by $+10.52\text{ dB}$ at $kr=1.2$).
+\end{itemize}
+
+\subsection{Topological Vortex (OAM) Duality and Lam--Leung Obstruction}
+Replacing alternating signs with a chiral orbital angular momentum (OAM) vortex array $a_j = e^{i\ell\theta_j}/N$ ($\ell\in\{1,\dots,N/2\}$) generalizes the standing wave as the boundary case $\ell=N/2$. The kernel weights acquire the azimuthal modulation $\cos(\ell(\theta_j-\theta_k))$, inverting the optimal wiring topology (Fig.~\ref{fig:vortex_qfi}A):
+
+\begin{proposition}[Modular Vortex Aliasing Law]
+For a regular $N$-gon with $G$ clocks ($m=N/G$) and OAM winding number $\ell$, cyclic interleaving $g(j) = j \bmod G$ forms $G$ regular $m$-gons and achieves guaranteed Taylor cancellation order
+\begin{equation}
+s_{\mathrm{interleaved}}(\ell) = \operatorname{dist}(\ell,\, m\mathbb{Z}) = \min_{c\in\mathbb{Z}} |\ell - cm|.
+\end{equation}
+\end{proposition}
+At $(N=12,G=2,kr=0.8)$, cyclic interleaving (\texttt{1212...})---which suffers a $-45.0\text{ dB}$ collapse at $\ell=6$ because $m=6\mid\ell$---becomes the unique global optimum for $\ell\in\{1,2,3\}$, outperforming \texttt{NEAR} by \textbf{$+39.02\text{ dB}$} at $\ell=3$ (and $+22.12\text{ dB}$ at $G=3,\ell=2$).
+
+\begin{proposition}[Lam--Leung Arithmetic Obstruction]
+At $(N=12,G=3,\ell=4)$, the emitter weights $e^{i4\theta_j}\in\{1,\omega,\omega^2\}$ are cube roots of unity. By the Lam--Leung theorem on vanishing sums of roots of unity \cite{lamleung2000}, zero-sum subsets must have cardinality divisible by $3$. Because the balanced group size $m=12/3=4$ is indivisible by $3$, \emph{all $5{,}775$ balanced partitions are strictly locked at Order $0$}. Switching to asymmetric $(6,3,3)$ clock sizes---all divisible by $3$---shatters the Lam--Leung obstruction and improves null suppression by \textbf{$+16.62\text{ dB}$} at $kr=0.4$ ($+9.92\text{ dB}$ at $kr=0.8$; Fig.~\ref{fig:dfs_q4}B).
+\end{proposition}
+
+% ==============================================================================
+\section{Quantum Optics, Quantum Metrology, and Realistic NISQ Circuits}
+% ==============================================================================
+Viewing the normalized amplitude vector $w\in\mathbb{C}^N$ as a pure single-excitation quantum state $\rho_0 = w w^\dagger$, grouped i.i.d.\ phase errors act as the exact block-dephasing CPTP quantum channel \cite{blockcoh2021}
+\begin{equation}
+\label{eq:cptp}
+\mathcal{E}_P(\rho) = |\mu|^2 \rho + (1-|\mu|^2)\sum_{g=1}^G \Pi_g \rho \Pi_g,
+\end{equation}
+where $\Pi_g = \sum_{j\in g}|e_j\rangle\langle e_j|$ projects onto clock domain $g$.
+
+\subsection{Exact Quantum Metrology Theorem: The QFI--Centroid Law}
+Consider using an $N$-atom ring in state $\rho_0$ to estimate a 2D spatial field gradient along angle $\phi$ via Hamiltonian $\hat{H}(\phi)=\sum_{j=0}^{N-1}\cos(\theta_j-\phi)|e_j\rangle\langle e_j|$ (ideal pure-state QFI $\mathcal{F}_Q^{\mathrm{pure}} = 2$).
+
+\begin{theorem}[Exact QFI--Centroid Law for Balanced Partitions]
+\label{thm:qfi}
+For any \emph{balanced} $G$-partition $P$ ($m_g = N/G$) of an $N\ge 3$ regular ring with uniform amplitudes $|a_j|=1/\sqrt{N}$ and any inter-domain coherence $|\mu|\in[0,1]$, the Quantum Fisher Information of $\mathcal{E}_P(\rho_0)$ with respect to $\hat{H}(\phi)$ is given exactly by
+\begin{equation}
+\label{eq:qfi}
+\mathcal{F}_Q\!\big(\mathcal{E}_P(\rho_0),\,\hat{H}(\phi)\big) = 2 - \frac{4}{G}\,\frac{(1-|\mu|^2)(2+G|\mu|^2)}{2+(G-2)|\mu|^2}\sum_{g=1}^G \big(\mathbf{c}_g\cdot\hat{\mathbf{n}}_\phi\big)^2,
+\end{equation}
+where $\mathbf{c}_g = \frac{1}{m_g}\sum_{j\in g}\mathbf{r}_j$ is the geometric centroid of clock domain $g$ and $\hat{\mathbf{n}}_\phi=(\cos\phi,\sin\phi)$. Consequently, $100\%$ of pure-state metrological precision is retained for all $|\mu|\in[0,1]$ and all directions $\phi$ if and only if $\mathbf{c}_g=\mathbf{0}$ for every $g=1,\dots,G$.
+\end{theorem}
+
+\begin{remark}[Scope Verified by Audit]
+Numerical auditing across $15$ random balanced partitions ($G\in\{2,3,4\}$) confirms Eq.~\eqref{eq:qfi} to $4.2\times 10^{-15}$. For \emph{unbalanced} partitions with nonzero centroids, the eigenvalue degeneracy of $\mathcal{E}_P(\rho_0)$ breaks and Eq.~\eqref{eq:qfi} no longer gives the exact intermediate loss; however, the zero-centroid sufficiency condition ($\mathbf{c}_g=\mathbf{0}\;\forall g \implies \mathcal{F}_Q = 2.0000$) remains exact even for unbalanced partitions (e.g., $(6,3,3)$ formed from a hexagon and two equilateral triangles).
+\end{remark}
+
+Eq.~\eqref{eq:qfi} exposes a fundamental metrological trade-off (Fig.~\ref{fig:vortex_qfi}B): at $|\mu|=0$, \texttt{HALVES} drops to $17.1\%$ worst-case QFI, \texttt{SECTORS} drops to $30.0\%$, and even \texttt{NEXT} (which beats \texttt{NEAR} on subradiant lifetime above $0.107\lambda$) loses $31.1\%$ precision (dropping to $68.9\%$). Only \texttt{NEAR} simultaneously preserves $100.0\%$ isotropic QFI and high-order subradiance.
+
+\subsection{3D Maxwell Vector QED: 1-Photon and 2-Photon Subradiant Rings}
+Moving from scalar waves to full 3D Maxwell vector electrodynamics for a 12-atom ring of $\hat{z}$-polarized two-level emitters \cite{asenjo2017,plankensteiner2020,atomicring2026}, the collective radiative decay matrix is $\Gamma_{jk}/\gamma_0 = \frac{3}{2}[\sin\xi/\xi + \cos\xi/\xi^2 - \sin\xi/\xi^3]$ ($\xi=k|\mathbf{r}_j-\mathbf{r}_k|$):
+\begin{itemize}
+\item \textbf{Single-Photon Memory ($G=2,3$):} At spacing $a=0.08\lambda$ under complete inter-domain dephasing ($G=2$), \texttt{SIGN} collapses to superradiant decay ($\tau=0.25\tau_0$), \texttt{HALVES} gives $18.2\tau_0$, while \texttt{NEAR} extends quantum memory lifetime to \textbf{$836.8\tau_0$} ($46\times$ vs.\ \texttt{HALVES}, $3{,}393\times$ vs.\ \texttt{SIGN}; Fig.~\ref{fig:quant_sdp}A). For $G=3$, the full cascade survives under 3D vector Maxwell coupling, with \texttt{NEAR}$\to$\texttt{NEXT} occurring at $a/\lambda = 0.1066$ ($kR^*=1.2940$) and \texttt{NEXT} extending lifetime by $+24.4\%$ at $a=0.16\lambda$.
+\item \textbf{Many-Body 2-Photon Crossover Reversal:} Constructing the exact $66$-dimensional two-excitation collective decay operator $H_{\mathrm{decay}}^{(2)}=\sum_{m,n}\Gamma_{mn}\sigma_n^+\sigma_m^-$ (audited to $0.000$ entrywise error against full $2^N$ Pauli tensor products), grouped dephasing preserves coherence between two-atom pairs $|j,k\rangle$ and $|j',k'\rangle$ iff the unordered domain multisets $\{g(j),g(k)\}=\{g(j'),g(k')\}$ match (audited to $2.6\times 10^{-17}$). Under the dissipative $\Gamma^{(2)}$ projection (plotted in Fig.~\ref{fig:vortex_qfi}C), Pauli antibunching pushes two fermionized dark excitations onto distant sites, shifting the $G=3$ crossover earlier from $a=0.107\lambda$ ($1$-photon) to $a\approx 0.065\lambda$ ($2$-photon), with \texttt{SECTORS} ($95.3\%$ inter-domain entangled weight) outperforming both \texttt{NEAR} and \texttt{NEXT} by $a=0.16\lambda$. Including the coherent 3D Maxwell dipole--dipole interaction $\Omega_{jk}/\gamma_0 = \frac{3}{4}[-\cos\xi/\xi + \sin\xi/\xi^2 + \cos\xi/\xi^3]$ ($\Omega_{jj}=0$) in the full non-Hermitian effective Hamiltonian $H_{\mathrm{eff}}^{(2)} = \Omega^{(2)} - \frac{i}{2}\Gamma^{(2)}$ (where $[\Omega^{(2)},\Gamma^{(2)}]\neq 0$, $\|[\Omega^{(2)},\Gamma^{(2)}]\|_F=116.03$ at $a=0.08\lambda$) reduces the pure two-photon inverse initial emission rate $\tau/\tau_0 = 1/\operatorname{Tr}(\mathcal{E}_P(\rho_2)\Gamma^{(2)})$ at $a=0.08\lambda$ to $324.4\tau_0$ (vs.\ $5.10\times 10^6\tau_0$ for $\Gamma^{(2)}$-only) and suppresses the $G=2$ reversal at $a=0.16\lambda$ ($4.70\tau_0$ vs.\ $4.35\tau_0$), while \emph{preserving} the $G=3$ two-photon crossover reversal: \texttt{NEXT} beats \texttt{NEAR} at $a=0.08\lambda$ ($10.06\tau_0$ vs.\ $9.51\tau_0$, $+5.8\%$; near-field branch switch at $a/\lambda=0.0739$) and \texttt{SECTORS} overtakes both above $a/\lambda=0.1529$ ($2.95\tau_0 > 2.76\tau_0 > 2.31\tau_0$ at $a=0.16\lambda$, audited in \texttt{code/run\_all.py}). Thus, \emph{optimal $G=3$ domain wiring depends on photon number}.
+\end{itemize}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\textwidth]{figures/fig6_quantum_sdp_bifurcation.png}
+\caption{(A) 3D Maxwell vector-QED 12-atom subradiant ring lifetimes ($837\tau_0$ at $a=0.08\lambda$, $G=3$ switch at $a=0.107\lambda$). (B) Metric-SDP collapse of the pre-crossover $G=2$ integrality gap to $100\%$ (post-crossover $(8,2)$ at $kr=2.2$ remains $91.8\%$). (C) First-order fold bifurcation in the $d$-hypercube shell ($d=5\to 6$). (D) 3D room audit exposing unconstrained single-clock collapse ($98.8\%$ power on one clock) vs.\ fair constant-modulus co-design ($35.4\text{ dB}$).}
+\label{fig:quant_sdp}
+\end{figure}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\textwidth]{figures/fig7_vortex_qfi_2photon_turan.png}
+\caption{(A) Topological vortex (OAM) duality ($+39\text{ dB}$ reversal at $\ell=3$) and Lam--Leung obstruction at $\ell=4$. (B) Exact QFI--Centroid law vs.\ coherence $|\mu|$. (C) Many-body 2-photon subradiant ring crossover reversal (dissipative $\Gamma^{(2)}$ projection; $G=3$ reversal preserved under full $H_{\mathrm{eff}}^{(2)}$ in Sec.~5.2). (D) Tur\'an clique + hypermetric SDP closing the $G\ge 3$ and post-crossover $G=2$ duality gaps to $100.000\%$.}
+\label{fig:vortex_qfi}
+\end{figure}
+
+\subsection{Realistic Full-Density-Matrix NISQ Superconducting Chip Verification}
+To test whether grouped-wiring gains survive realistic superconducting hardware imperfections (IBM Heron / Google Willow class), we simulate exact $2^N\times 2^N$ density-matrix circuits ($N=4,6,8$) sensing the ring field gradient $\hat{H} = \frac{1}{2}\sum_{q=0}^{N-1}\cos(\theta_q)Z_q$ (whose ideal noiseless product Standard Quantum Limit is $\mathcal{F}_Q^{\mathrm{SQL}} = \sum_{q=0}^{N-1}\cos^2\theta_q = N/2$, i.e.\ $2.00, 3.00, 4.00$ for $N=4,6,8$) via a Heisenberg-limited Dipole-GHZ state prepared with log-depth binary-tree CNOT layers ($p_{2q}=0.5\%$, $p_{1q}=0.05\%$, $T_1=150\,\mu\text{s}$, $T_2=100\,\mu\text{s}$, $\tau=5\,\mu\text{s}$, readout error $p_{\mathrm{ro}}=1.5\%$/qubit, and shared microwave line jitter $\sigma_{\mathrm{clk}}=15^\circ$). While Dipole-GHZ protection against correlated $Z$-noise is a well-established DFS mechanism, applying our spatial wiring framework yields three concrete hardware results (Figs.~\ref{fig:dfs_q4}A, \ref{fig:nisq}, and \ref{fig:ibmqpu}):
+\begin{enumerate}
+\item \textbf{Survival of Measurable Parity Advantage:} Evaluating experimentally measurable Classical Fisher Information (CFI) from Ramsey parity oscillations (including the $(1-2p_{\mathrm{ro}})^N$ readout tax), \texttt{NEAR-DFS} tree preparation achieves $4.00$ ($2.35\times$ Noisy-SQL, Fid $0.861$) at $N=4$ and $6.72$ ($1.98\times$ Noisy-SQL, $9.0\times$ vs.\ \texttt{HALVES}, Fid $0.740$) at $N=8$, while \texttt{HALVES} collapses below SQL ($0.22\times$ at $N=8$).
+\item \textbf{Quantum Parity-Wall Breaking at $N=6$:} Because $N/2=3$ is odd, no balanced $(3,3)$ control-line partition can form an exact $6$-qubit DFS (leaving residue $\pm 1$ that decays with $\sigma_{\mathrm{clk}}$). Switching to an \textbf{asymmetric $(4,2)$ control-line allocation} restores an exact DFS: on the unrotated hexagon ($\theta_q=2\pi q/6$, all $6$ qubits active, $\Delta_H=4.0$), \texttt{ASYM}$(4,2)$ achieves CFI $=5.59$ ($2.19\times$ Noisy-SQL), outperforming balanced $(3,3)$ ($4.87$, $+14.7\%$), optimal $4$-qubit-subset balanced $(3,3)$ exact DFS ($4.50$, $+24.3\%$), hybrid $4$q-subset+$2$-product ($4.89$, $+14.3\%$), and \texttt{HALVES} ($1.63$, $3.43\times$); on the uniform bipolar $(\pm 1)^6$ benchmark (Fig.~\ref{fig:nisq}B), \texttt{ASYM}$(4,2)$ stays flat at CFI $=4.19$ ($1.65\times$ Noisy-SQL, $3.4\times$ vs.\ \texttt{HALVES}). A dual IBM Qiskit / Google Cirq execution script is provided in \texttt{code/verify\_qiskit\_cirq.py}.
+\item \textbf{Experimental Validation on 156-Qubit IBM Heron~r2 Hardware (\texttt{ibm\_fez}):} We executed all seven Ramsey parity protocols ($N\in\{4,6,8\}$, $\sigma_{\mathrm{clk}}=15^\circ$, $8$ phases $\times 16$ paired line-jitter trajectories $\times 128$ shots $=2{,}048$ shots/phase) in a single batched \texttt{SamplerV2} job on the 156-qubit superconducting processor \texttt{ibm\_fez} (Job ID \texttt{dcmkkje3bgfs73dtje40}; identical transpiled physical qubits per $N$ across all wirings; raw counts in \texttt{data/ibm\_qpu\_results.json}, bootstrap analysis via \texttt{code/ibm\_quantum\_hardware\_experiment.py} with \texttt{--reanalyze-json}, Fig.~\ref{fig:ibmqpu}). In this hardware experiment, correlated line jitter was injected digitally via parameterized virtual-$R_z$ frame rotations with zero idle sensing delay ($\tau=0$, removing $T_1/T_2$ idle decay relative to the $\tau=5\,\mu\text{s}$ NISQ simulation above) and uniform bipolar phase sweeps scaled by $\Delta_H^2$:
+  \begin{itemize}
+  \item $N=4$ (qubits $\{110,111,109,112\}$, $3$ two-qubit gates, depth $14$): \texttt{NEAR-DFS} $(2,2)$ achieves fringe visibility $V=0.8378$ and measurable parity CFI $=5.62$ ($95\%$ CI $[5.42, 5.81]$, $2.81\times$ ideal noiseless product SQL $=2.00$, $1.84\times$ vs.\ \texttt{HALVES} CFI $=3.05$, CI $[2.29, 3.86]$).
+  \item $N=6$ (qubits $\{109,110,118,98,111,112\}$, $8$ two-qubit gates, depth $21$): asymmetric $(4,2)$ DFS achieves $V=0.8138$ and CFI $=7.95$ ($95\%$ CI $[7.64, 8.25]$, $2.65\times$ noiseless SQL $=3.00$), outperforming both balanced $(3,3)$ ($V=0.7327$, CFI $=6.44$, CI $[5.73, 7.15]$, $+23.3\%$ vs.\ $+14.7\%$ ensemble expectation) and contiguous \texttt{HALVES} ($V=0.3336$, CFI $=1.34$, CI $[0.70, 2.08]$, $5.95\times$ vs.\ $3.43\times$ ensemble expectation).
+  \item $N=8$ (qubits $\{118,109,110,108,129,112,111,107\}$, $13$ two-qubit gates, depth $33$): \texttt{NEAR-DFS} $(4,4)$ achieves $V=0.7182$ and CFI $=14.09$ ($95\%$ CI $[13.43, 14.77]$, $3.52\times$ noiseless SQL $=4.00$, $7.68\times$ vs.\ \texttt{HALVES} CFI $=1.83$, CI $[0.35, 3.86]$, ensemble expectation $8.96\times$), while \texttt{HALVES} collapses below the classical SQL.
+  \end{itemize}
+\end{enumerate}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\textwidth]{figures/fig11_ibm_fez_real_qpu.png}
+\caption{Experimental execution on the 156-qubit IBM Heron~r2 superconducting processor \texttt{ibm\_fez} (Job ID \texttt{dcmkkje3bgfs73dtje40}, correlated $\sigma_{\mathrm{clk}}=15^\circ$ jitter injected digitally via virtual-$R_z$ frame rotations at $\tau=0$, bipolar sweeps scaled by $\Delta_H^2$, $2{,}048$ shots/phase): (A) $N=6$ Ramsey parity fringes confirming asymmetric $(4,2)$ DFS superiority over balanced $(3,3)$ and \texttt{HALVES}; (B) $N=8$ Ramsey parity fringes ($V=0.718$ vs.\ $0.259$); (C) measured parity Classical Fisher Information exceeding the ideal noiseless product SQL across $N=4,6,8$.}
+\label{fig:ibmqpu}
+\end{figure}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\textwidth]{figures/fig8_dfs_q4_asymmetric_sinkhorn.png}
+\caption{(A) 12-qubit gate-level Dipole-GHZ DFS vs.\ super-decoherence. (B) Asymmetric clock allocation shattering $(12,4)$ parity ($+22.2\text{ dB}$) and $(12,3,\ell=4)$ Lam--Leung ($+16.6\text{ dB}$) walls, with exact clock-size transition $(4,4,2,2)\to(6,2,2,2)$ at $kr^*=0.967$. (C) Exact $\mathbb{Q}$-certified 4D hypercube $Q_4$ ($6{,}435$ partitions) and re-entrant $3\to 0\to 1\to 2$ cascade. (D) PyTorch differentiable Sinkhorn fair constant-modulus co-design on $N=24, G=3$ ($1.58\times 10^9$ partitions).}
+\label{fig:dfs_q4}
+\end{figure}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\textwidth]{figures/fig9_nisq_realistic_hardware.png}
+\caption{Full $2^N\times 2^N$ density-matrix NISQ hardware benchmarks ($p_{2q}=0.5\%$, $T_1=150\,\mu\text{s}$, $T_2=100\,\mu\text{s}$, $p_{\mathrm{ro}}=1.5\%$): (A) 8-qubit measurable parity CFI ($1.98\times$ Noisy-SQL, $9.0\times$ vs.\ \texttt{HALVES}); (B) 6-qubit asymmetric $(4,2)$ exact DFS beating balanced $(3,3)$; (C) measurable quantum advantage threshold vs.\ 2-qubit gate error.}
+\label{fig:nisq}
+\end{figure}
+
+% ==============================================================================
+\section{Convex Optimization, Room Acoustics, and Correlated Clocks}
+% ==============================================================================
+\subsection{Closing the SDP Integrality Gap via Tur\'an Cliques}
+Minimizing $\operatorname{Tr}(W_r M_P)$ over balanced $G$-partitions is a balanced $G$-state Potts / graph-partitioning problem. For circulant arrays, cyclic symmetry reduces the Doubly Nonnegative (DNN) SDP ($M\succeq 0$, $M\ge 0$, $\operatorname{diag}(M)=1$, $M\mathbf{1}=m\mathbf{1}$) to an exact LP in the DFT basis. Bare DNN-SDP suffers severe symmetry smearing ($0.01\%$--$2\%$ tightness; Fig.~\ref{fig:quant_sdp}B). Adding metric triangle inequalities ($M_{ij}+M_{jk}-M_{ik}\le 1$) closes the gap to $100.000\%$ on pre-crossover $G=2$ instances, while leaving post-crossover $G=2$ ($61.0\%$ for $(12,2)$ ring at $kr=1.86$, $91.8\%$ for $(8,2)$ disk at $kr=2.2$) and $G\ge 3$ ($40.9\%$ for $(12,3)$ disk, $44.3\%$ for $(12,3)$ ring, $1.85\%$ for $(12,4)$ disk) loose.
+
+Introducing \textbf{Tur\'an pigeonhole clique cuts} ($\sum_{u<v\in S} M_{uv} \ge \mathrm{min\_pairs}(|S|,G)$ for every subset $S$ of size $q>G$) together with generalized hypermetric cuts (audited with $0$ violations across all $5{,}775$ partitions of $(12,3)$ and all $15{,}400$ partitions of $(12,4)$) collapses the integrality gap to \textbf{$100.000\%$ zero duality gap} across tested circulant benchmarks---$(12,3)$ disk/ring, $(12,4)$ disk ($1.85\%\to 100.000\%$), $(12,2)$ ring ($61.0\%\to 100.000\%$), and $(8,2)$ disk ($91.8\%\to 100.000\%$)---and $97.31\%$ on $(12,3)$ post-crossover at $kr=1.6$ (Fig.~\ref{fig:vortex_qfi}D). On $(18,3)$ ($m=6$, disk $kr=1.0$, \texttt{code/reproduce\_sinkhorn\_cpsat.py}), cuts up to $q=5<m$ yield only $0.90\%$ (Tur\'an-only) and $1.87\%$ (Tur\'an+hypermetric), identifying $q>m$ as the sharp structural threshold for clique-cut tightness.
+
+\subsection{Large-Scale 3D Spheres, Broadband Rooms, and Fair Co-Design}
+\begin{itemize}
+\item \textbf{3D Fibonacci Spheres ($6.3\times 10^{24}$ Partitions):} Our Spectral+2-Opt Potts solver achieves exact brute-force optimality ($<10^{-15}$ error) on all 2D benchmarks and scales to a 36-emitter, 6-clock 3D Fibonacci sphere ($kr=0.5$), beating random wiring by \textbf{$+20.01\text{ dB}$} and contiguous $Z$-sectors by $+17.25\text{ dB}$, within $90.7\%$ of the orthogonal-complement spectral lower bound (Fig.~\ref{fig:3d_scale}C). On a 16-emitter 3D sphere ($N=16,G=4,kr=1.5$; $2.63\times 10^6$ partitions, \texttt{code/reproduce\_sinkhorn\_cpsat.py}), Google OR-Tools CP-SAT matches the exact Potts objective ($<5\times 10^{-8}$ gap) while its linearized bound remains loose ($-0.139$ vs.\ our exact spectral bound $6.57\times 10^{-3}$).
+\item \textbf{Broadband Speech and 3D Reverberant Rooms:} For a $10\text{ cm}$ head-sized quiet zone ($200$--$1000\text{ Hz}$ speech-weighted, Fig.~\ref{fig:near_bb}B and Fig.~\ref{fig:room}), \texttt{NEAR} preserves $+4.1$ to $+5.9\text{ dB}$ for $G=3$ ($+2.9$ to $+4.6\text{ dB}$ for $G=2$) over the median partition even in a 3D reverberant shoebox room ($\rho=0.6$--$0.8$, order-$2$ image sources). In acoustic contrast control (500 Hz, $10^\circ$ jitter, Fig.~\ref{fig:codesign}A), wiring alone adds $+8.1\text{ dB}$ to standard Sync-ACC (\texttt{HALVES} $22.85\text{ dB}$ vs.\ \texttt{NEAR} $30.97\text{ dB}$).
+\item \textbf{Single-Clock Collapse Audit and Differentiable Sinkhorn Co-Design:} Auditing unconstrained joint optimization over $(w,P)$ exposes a critical failure mode: the solver allocates $98.8\%$ of total power to a single clock (effectively shutting off half the array to evade inter-clock jitter; Fig.~\ref{fig:quant_sdp}D). Enforcing fair constant modulus $|w_j|=1/\sqrt{N}$ yields an honest room-adapted optimum ($35.40\text{ dB}$ for $N=12,G=2$, $+6.23\text{ dB}$ over \texttt{SIGN}). Using differentiable PyTorch Sinkhorn-Knopp projection with temperature annealing and Hungarian rounding scales fair constant-modulus co-design to $N=24, G=3$ ($1.58\times 10^9$ partitions): in the reproducible 500 Hz exact-shoebox benchmark (\texttt{code/reproduce\_sinkhorn\_cpsat.py}, $\rho=0.6$), Sinkhorn co-design reaches $40.52\text{ dB}$ vs.\ $39.97\text{ dB}$ for sectors ($+0.54\text{ dB}$), $37.52\text{ dB}$ for \texttt{NEAR} ($+2.99\text{ dB}$), and $36.01\text{ dB}$ for interleaved ($+4.51\text{ dB}$)---mirroring $N=12,G=2$ where contiguous same-clock elements form intra-clock dark-zone nulls---while Fig.~\ref{fig:dfs_q4}D illustrates an earlier higher-regularization room configuration ($31.92\text{ dB}$, $+4.46\text{ dB}$ over sectors, $+0.88\text{ dB}$ over \texttt{NEAR}).
+\item \textbf{Correlated Daisy-Chain PLLs:} Modeling tiled mm-wave daisy-chained LO architectures \cite{nokia2019} with $\Sigma_{ab}=\rho^{|a-b|}$ ($15^\circ$/hop on $N=12,G=4$), chain-aware Potts optimization breaks the i.i.d.\ Order-$0$ barrier via alternating clock sign sums $[-1,+1,-1,+1]$, gaining $+9.29\text{ dB}$ over interleaved wiring (Fig.~\ref{fig:codesign}B).
+\end{itemize}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.95\textwidth]{figures/fig3_room_acoustics.png}
+\caption{Broadband speech-weighted (200--1000 Hz) noise suppression relative to the median partition across free-field, single-wall, 3D shoebox, and reverberant room environments.}
+\label{fig:room}
+\end{figure}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.95\textwidth]{figures/fig5_codesign_and_correlated_clocks.png}
+\caption{(A) 3D reverberant room acoustic contrast progression at 500 Hz ($10^\circ$ clock jitter). (B) Correlated daisy-chain PLL optimization on $(N=12,G=4, 15^\circ/\text{hop})$, breaking the Order-$0$ wall via alternating clock sign sums.}
+\label{fig:codesign}
+\end{figure}
+
+% ==============================================================================
+\section{Limitations, Open Problems, and Reproducibility}
+% ==============================================================================
+\textbf{Limitations and Classical Acoustic Hardware Scope.} While our grouped-wiring predictions are now experimentally validated on 156-qubit superconducting quantum hardware (\texttt{ibm\_fez}, Job ID \texttt{dcmkkje3bgfs73dtje40}, Section~5.3, where correlated line-phase offsets were injected digitally into parameterized virtual-$R_z$ gates at zero idle delay $\tau=0$ on shared physical qubits), classical wave-array validation on an unsynchronized multi-interface acoustic or ultrasonic bench remains an important next step. Real acoustic rooms introduce transducer gain mismatch, cabinet diffraction, and higher-order reverberation that attenuate fine sub-decibel crossovers (as quantified in \texttt{code/blind\_\allowbreak independent\_\allowbreak audit.py}, $\pm 3\%$ gain and $\pm 3\text{ mm}$ position tolerances with $9\text{ cm}$ rigid cabinets moderate $(12,2)$ free-field gains to $+2.74\text{ dB}$ while leaving $+12.0\text{ dB}$ asymmetric $(4,4,2,2)$ gains over optimal balanced $(3,3,3,3)$---$+21.3\text{ dB}$ vs.\ naive interleaved---and the $(12,3)$ post-crossover switch at $+0.90\text{ dB}$ intact).
+
+\textbf{Open Mathematical Problems.} Section~\ref{sec:asymptotics} resolves the primary asymptotic scaling laws for circular arrays and $Q_d$ and proves via \texttt{PARITY}$_5$ on $Q_6$ that intermediate optimal phases emerge above $d=5$; three sharper open problems remain: (1)~Characterize the full hierarchy of intermediate Walsh--Hadamard (and non-character) optimal phases on $Q_d$ for all $d\ge 6$, and determine whether the global optimum $kr_{\mathrm{global}}^*(Q_d)$ itself obeys the $\frac{1}{4}d^{3/2}$ leading law. (2)~Establish tight cyclotomic lower bounds for zero-charge 2D ring partitions at odd $G\ge 5$ (extending our period-$6$ exact $J_s^2$-cancelling template at $G=3$). (3)~Characterize the exact Lasserre/Tur\'an hierarchy level required for zero duality gap when $m=N/G \ge 6$.
+
+{\sloppy\emergencystretch=2em
+\textbf{Lean~4 Formal Verification.} Six Lean~4 modules in \texttt{lean/} ($23$ theorems and $2$ public lemmas; $25$ public declarations total) compile cleanly under Lean~4.20.0 and Mathlib~v4.20.0 (\texttt{lake build} exit code~0, 0~errors, 0~warnings, 0~\texttt{sorry}), depending exclusively on the standard axioms \texttt{propext}, \texttt{Classical.choice}, and \texttt{Quot.sound} (and \texttt{propext}, \texttt{Quot.sound} for \texttt{hypercube\_\allowbreak pascal\_\allowbreak pairing}):
+\begin{itemize}
+\item \texttt{Universality.lean} (2 theorems, 1 public lemma): complete proofs of \texttt{distributional\_\allowbreak universality\_\allowbreak decomp} and \texttt{order\_\allowbreak invariance} (Theorem~\ref{thm:univ}, algebraic reduction from the coherence kernel).
+\item \texttt{HypercubeLaw.lean} (5 theorems): complete proofs of \texttt{hypercube\_\allowbreak pascal\_\allowbreak pairing}, \texttt{cube3\_\allowbreak diff\_\allowbreak closed\_\allowbreak form}, \texttt{trig\_\allowbreak taylor\_\allowbreak bounds} (unconditional alternating Taylor inequalities for $\sin,\cos$ on $z\ge 0$), \texttt{cube3\_\allowbreak shell\_\allowbreak root\_\allowbreak exists} on $(2.33031932, 2.33031933)$, and \texttt{cube3\_\allowbreak ball\_\allowbreak root\_\allowbreak exists} on $(3.46967451, 3.46967452)$ via exact rational arithmetic and the intermediate value theorem (global 35-partition / 6{,}435-partition Bernstein tables are verified in Python and cross-checked with 50-digit \texttt{mpmath.iv} interval arithmetic).
+\item \texttt{VortexLamLeung.lean} (4 theorems): complete proofs over $\mathbb{C}$ of \texttt{cube\_\allowbreak roots\_\allowbreak vanishing\_\allowbreak forces\_\allowbreak equal\_\allowbreak counts}, \texttt{cube\_\allowbreak roots\_\allowbreak vanishing\_\allowbreak div\_\allowbreak three}, \texttt{lam\_\allowbreak leung\_\allowbreak blocks\_\allowbreak balanced\_\allowbreak 4}, and \texttt{asymmetric\_\allowbreak 633\_\allowbreak escapes}.
+\item \texttt{TuranCuts.lean} (1 theorem, 1 public lemma): complete proof of \texttt{turan\_\allowbreak clique\_\allowbreak bound} (exact doubled pigeonhole inequality for all $G\ge 1$).
+\item \texttt{QFICentroid.lean} (5 theorems): formalizes the exact finite-dimensional Braunstein--Caves algebraic spectral identity (\texttt{qfi\_\allowbreak braunstein\_\allowbreak caves\_\allowbreak matrix\_\allowbreak identity}), the algebraic reduction from block eigenvalues and Parseval projections to Eq.~\eqref{eq:qfi} (\texttt{qfi\_\allowbreak eigenvalue\_\allowbreak prefactor}, \texttt{qfi\_\allowbreak prefactor\_\allowbreak pos}, \texttt{qfi\_\allowbreak balanced\_\allowbreak braunstein\_\allowbreak caves}), and the partition-independent block-projection sufficiency theorem (\texttt{qfi\_\allowbreak zero\_\allowbreak centroid\_\allowbreak unbalanced\_\allowbreak sufficiency}, proving $\langle\Pi_{c_1}w|H|\Pi_{c_2}w\rangle=0$ and invoking the Braunstein--Caves identity directly); operator-level diagonalization of $\mathcal{E}_P(\rho_0)$ on $\mathbb{C}^{N\times N}$ is verified numerically.
+\item \texttt{FrontierTheorems.lean} (6 theorems): proves \texttt{decoherence\_\allowbreak speed\_\allowbreak limit\_\allowbreak cauchy\_\allowbreak schwarz} ($1/G$ floor), \texttt{anti\_\allowbreak sync\_\allowbreak parallelogram\_\allowbreak G2}, \texttt{gauss\_\allowbreak paley\_\allowbreak parseval\_\allowbreak minimax\_\allowbreak lb} (for nearly-balanced loads $|m_0-m_1|=1$), and \texttt{self\_\allowbreak healing\_\allowbreak board\_\allowbreak failure\_\allowbreak invariance}, as well as both sign conventions of the complex-norm minimax identities \texttt{gauss\_\allowbreak paley\_\allowbreak mod4\_\allowbreak orthogonality} and \texttt{gauss\_\allowbreak paley\_\allowbreak mod4\_\allowbreak one\_\allowbreak suboptimal} given classical quadratic Gauss-sum values ($g_p\in i\mathbb{R}$ vs.\ $\mathbb{R}$, $|g_p|^2=p$).
+\end{itemize}
+}
+
+{\sloppy\emergencystretch=1.5em
+\textbf{Reproducibility.} Every exact certificate, audit, asymptotic law, and numerical benchmark is reproduced with Python 3.10+, NumPy, SciPy, mpmath, PyTorch, and OR-Tools by running \texttt{python run\_all.py}, \texttt{python extended\_\allowbreak frontier\_\allowbreak suite.py}, \texttt{python asymptotic\_\allowbreak scaling\_\allowbreak laws.py}, \texttt{python reproduce\_\allowbreak sinkhorn\_\allowbreak cpsat.py}, \texttt{python cross\_\allowbreak disciplinary\_\allowbreak breakthroughs.py}, \texttt{python blind\_\allowbreak independent\_\allowbreak audit.py} (all without \texttt{-O}), \texttt{python verify\_\allowbreak qiskit\_\allowbreak cirq.py --backend all --shots 4000}, and \texttt{python ibm\_\allowbreak quantum\_\allowbreak hardware\_\allowbreak experiment.py --reanalyze-json} from the accompanying \texttt{code/} directory.\par}
+
+\subsection*{AI Use Disclosure}
+Generative AI assistants (Gemini and local coding agents) assisted with literature exploration, numerical prototyping, proof structuring, LaTeX formatting, and Lean~4 formalization. The author directed the research, authored the original problem formulation and baseline code (\texttt{quiet-zones.pdf} and \texttt{quiet\_\allowbreak zones.py}), audited all claims, and verified every mathematical result through exact computer-assisted algebraic arithmetic and formal Lean~4 checking. Independent human peer review remains pending.
+
+\appendix
+\section{Exploratory Cross-Disciplinary Extensions}
+\label{app:frontiers}
+{\sloppy\emergencystretch=1.5em
+To illustrate how discrete domain-assignment topology transfers beyond the canonical array benchmarks of Sections~2--6, we summarize four exploratory applications verified in \texttt{code/\allowbreak cross\_\allowbreak disciplinary\_\allowbreak breakthroughs.py} and \texttt{lean/\allowbreak WaveNulling/\allowbreak Frontier\allowbreak Theorems.lean} (Fig.~\ref{fig:frontiers}):\par}
+\begin{enumerate}
+\item \textbf{3D Focused Ultrasound Organ-at-Risk Shielding:} Consider a $64$-element hemispherical helmet ($R=150\text{ mm}$, $500\text{ kHz}$ in tissue, $\lambda=3.08\text{ mm}$) driven by $G=4$ modular $16$-channel boards focusing onto a tumor while placing a $r=1.0\text{ mm}$ protective null sphere over an adjacent critical structure ($3.5\text{ mm}$ away). Tumor focal power remains invariant to $99.98\%$ across board wirings. Under $18^\circ$ inter-board drift and $2^\circ$ residual per-element error (representative of hydrophone-calibrated or soft-tissue HIFU; exact 3D spherical Green's function confirms $+10.89\text{ dB}$), permuting the connector pinout from clinical quadrants to Topological Potts cuts unintended OAR exposure by \textbf{$11.6\times$ ($+10.66\text{ dB}$)} (Fig.~\ref{fig:frontiers}A). Larger uncorrelated skull residuals attenuate the drift gain ($+7.31\text{ dB}$ at $5^\circ$, $+3.73\text{ dB}$ at $10^\circ$, $+2.10\text{ dB}$ at $15^\circ$), whereas if one entire $16$-channel board fails mid-sonication, topological pinout reduces worst-case OAR spill by \textbf{$17.0\times$--$18.6\times$ ($+12.3$ to $+12.7\text{ dB}$)} independent of drift.
+\item \textbf{Gauss--Paley Prime-Array OAM Minimax Dichotomy:} When $N=p$ is prime, no regular sub-polygons exist. For a single nearly-balanced $G=2$ harness ($|m_0-m_1|=1$, i.e.\ load split $((p+1)/2,(p-1)/2)$ so $|S(0)|=1$) carrying all $p-1$ non-zero OAM modes $\ell\in\{1,\dots,p-1\}$, leading $kr\to 0$ leakage equals $|S(\ell)|^2/(2p^2)$ and Parseval's identity ($\sum_{\ell=1}^{p-1}|S(\ell)|^2 = p^2-1$) forces $\max_{\ell\neq 0}|S(\ell)|^2 \ge p+1$. Assigning $\{0\}\cup\mathrm{QR}_p$ to Clock~0 ($+1$) and $\mathrm{QNR}_p$ to Clock~1 ($-1$) yields $S_{\mathrm{Paley}}(\ell)=+1+(\frac{\ell}{p})g_p$ (assigning $\{0\}\cup\mathrm{QNR}_p$ to Clock~1 flips the leading sign to $-1$ with identical modulus). Whenever $p\equiv 3\pmod 4$, Gauss's sum $g_p=\pm i\sqrt{p}$ is purely imaginary and orthogonal to $+1$, saturating $|S_{\mathrm{Paley}}(\ell)|^2 = p+1$ with \textbf{zero slack across every mode} ($+10.50\text{ dB}$ over \texttt{HALVES} at $p=47, kr=0.35$), whereas $p\equiv 1\pmod 4$ ($g_p=\sqrt{p}\in\mathbb{R}$) incurs exact $+2\sqrt{p}$ constructive slack (Fig.~\ref{fig:frontiers}B).
+\item \textbf{Quadrature-Orthogonal Spaceborne Exoplanet Nulling (LIFE-Class):} For an $N=8$ collector $\ell=2$ ($\theta^4$ quadrupole) mid-IR space nuller ($\lambda=10\,\mu\text{m}$), cyclic interleaving across two $4$-beam photonic chips (\texttt{01010101}) assigns real weights $(\pm 1)$ to Chip~A and imaginary weights $(\pm i)$ to Chip~B, forcing $(W_r)_{jk}=\operatorname{Re}(a_j a_k^*)K_2(kr\,d_{jk})\equiv 0$ between chips at \emph{all radii $r\ge 0$} ($3.47\times 10^{-18}$ residue). Integrated over a symmetric stellar disk, stellar leakage ($1.255\times 10^{-8}$) and rotation-averaged planet throughput ($23.68\%$) are invariant to arbitrary inter-bench OPD drift (Fig.~\ref{fig:frontiers}C); instantaneous point-planet demodulation at a fixed azimuth varies only on the radian scale, relaxing inter-bench OPD stability from $\sim 1.5\text{ nm}$ to $\sim 200\text{ nm}$ ($>100\times$).
+\item \textbf{Synchronization Braess Paradox, $1/G$ Decoherence Speed Limit, and Self-Healing Partner Muting:} Splitting $(N=12,\ell=4)$ from $G=3$ to $G=4$ independent noisy balanced clocks \emph{improves} deep sub-wavelength nulling by $43\times$ ($+16.33\text{ dB}$ at $kr=0.3$) by escaping the Lam--Leung wall. In the large-radius sidelobe regime ($kr\approx 2.40, 5.52$), an unsynchronized $G=2$ \texttt{SIGN} ring reaches $0.500001\,E_{\mathrm{sync}}$ ($-3.01\text{ dB}$), saturating our universal Cauchy--Schwarz floor $E_{\mathrm{sync}}\le G\,E_{\mathrm{unif}}$ (whereas for $kr\ll 1$, synchronization always remains superior). Conversely, when $1$ emitter burns out on $(N=12,G=3,kr=0.4)$, leaving all $11$ healthy emitters active degrades null depth from $56.0\text{ dB}$ to $21.6\text{ dB}$, whereas \emph{deliberately muting} the $3$ healthy partners on the damaged board restores $50.9\text{ dB}$ ($+29.34\text{ dB}$ at fixed voltage; $+27.95\text{ dB}$ or $624\times$ at equal total transmit power $\|w\|_2=1$; Fig.~\ref{fig:frontiers}D).
+\end{enumerate}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\textwidth]{figures/fig10_cross_disciplinary_frontiers.png}
+\caption{Exploratory cross-disciplinary extensions: (A) 3D focused ultrasound ($N=64, G=4$) OAR protection ($+10.7\text{ dB}$ at $99.98\%$ tumor focus); (B) Gauss--Paley $p\equiv 3\pmod 4$ vs.\ $p\equiv 1\pmod 4$ minimax OAM dichotomy; (C) LIFE-class $N=8,\ell=2$ exoplanet nuller inter-bench OPD immunity; (D) self-healing partner-muting hardware paradox ($+29.3\text{ dB}$).}
+\label{fig:frontiers}
+\end{figure}
+
+\begin{thebibliography}{99}
+\bibitem{hirao2026} M.~Hirao, K.~Imamura, H.~Nozaki, M.~Sawa, and T.~Tamaru, ``Null designs and switching in polynomial spaces,'' \emph{arXiv:2611.16178 [math.CO]}, Nov.~2026.
+\bibitem{germain2024} P.~Germain, I.~Moyano, and H.~Zhu, ``On the vanishing of eigenfunctions of the Laplacian on tori,'' \emph{arXiv:2406.19925}, 2024.
+\bibitem{lawson2000} P.~R.~Lawson (Ed.), \emph{Principles of Long Baseline Stellar Interferometry}, NASA/JPL Publ.\ 00-009, 2000.
+\bibitem{isenhower2009} L.~Isenhower, W.~Williams, A.~Dally, and M.~Saffman, ``Atom trapping in an interferometrically generated bottle beam trap,'' \emph{Optics Letters}, vol.~34, no.~8, pp.~1159--1161, 2009.
+\bibitem{zhou2023} M.~Zhou, M.~B.~M\o ller, C.~S.~Pedersen, N.~E.~M.~de~Koeijer, and J.~\O stergaard, ``Robust sound zone filters for synchronization errors,'' in \emph{Proc.\ Forum Acusticum}, Torino, 2023.
+\bibitem{epain2026} N.~Epain, B.~Duval, D.~Hannotin, X.~Doukopoulos, A.~Iortoman, E.~Corteel, and G.~Kronauer, ``Perceptual impact of audio network timing errors on loudspeaker array sound quality,'' \emph{J.\ Audio Eng.\ Soc.}, vol.~74, no.~12, pp.~987--1000, Dec.~2026.
+\bibitem{nokia2019} S.~Shahramian, M.~J.~Holyoak, A.~Singh, and Y.~Baeyens, ``A fully integrated 384-element, 16-tile, W-band phased array with self-alignment and self-test,'' \emph{IEEE J.\ Solid-State Circuits}, vol.~54, no.~9, pp.~2419--2434, 2019.
+\bibitem{delos2018} P.~Delos, ``System-level local oscillator phase noise models for phased arrays with distributed PLLs,'' \emph{Analog Dialogue}, vol.~52, no.~4, Nov.~2018.
+\bibitem{oam2022} R.~Chen, H.~Zhou, M.~Moretti, X.~Wang, and J.~Li, ``Orbital angular momentum waves: Generation, detection, and emerging applications,'' \emph{IEEE Commun.\ Surveys Tuts.}, vol.~22, no.~2, pp.~840--868, 2020.
+\bibitem{lamleung2000} T.~Y.~Lam and K.~H.~Leung, ``On vanishing sums of roots of unity,'' \emph{J.\ Algebra}, vol.~224, pp.~91--109, 2000.
+\bibitem{asenjo2017} A.~Asenjo-Garcia, M.~Moreno-Cardoner, A.~Albrecht, H.~J.~Kimble, and D.~E.~Chang, ``Exponential improvement in photon storage fidelities using subradiance and selective radiance in atomic arrays,'' \emph{Phys.\ Rev.\ X}, vol.~7, 031024, 2017.
+\bibitem{plankensteiner2020} J.~Cremer, D.~Plankensteiner, M.~Moreno-Cardoner, L.~Ostermann, and H.~Ritsch, ``Polarization control of radiation and energy flow in dipole-coupled nanorings,'' \emph{New J.\ Phys.}, vol.~22, 083052, 2020.
+\bibitem{atomicring2026} M.~Djatchkova, I.~Lesanovsky, and B.~Olmos, ``Coherent control of subradiant excitations in atomic rings,'' \emph{arXiv:2607.25638}, Jul.~2026.
+\bibitem{blockcoh2021} F.~Bischof, H.~Kampermann, and D.~Bru\ss, ``Resource theory of coherence based on positive-operator-valued measures,'' \emph{Phys.\ Rev.\ Lett.}, vol.~123, 110402, 2019.
+\bibitem{corrnoise2026} Y.-X.~Wang, J.~Bringewatt, A.~Seif, A.~J.~Brady, C.~Oh, and A.~V.~Gorshkov, ``Exponential entanglement advantage in sensing correlated noise,'' \emph{Phys.\ Rev.\ Lett.}, vol.~137, 150803, Oct.~2026 (\emph{arXiv:2410.05878}).
+\bibitem{spincat2026} T.~B.~Lanta\~no, G.~W\'ojtowicz, S.~F.~Huelga, and M.~B.~Plenio, ``Robustness of spin state superpositions for noisy quantum metrology,'' \emph{New J.\ Phys.}, doi:10.1088/1367-2630/aecb97, \emph{arXiv:2608.18757}, Aug.~2026.
+\bibitem{dlmf} NIST Digital Library of Mathematical Functions, Chapter 10 (Bessel Functions), \url{https://dlmf.nist.gov/10}.
+\bibitem{foufou} S.~Foufou and D.~Michelucci, ``The Bernstein basis and its applications in solving geometric constraint systems,'' \emph{Reliable Computing}, vol.~17, no.~2, pp.~192--208, 2012.
+\bibitem{lay2004} O.~P.~Lay, ``Systematic errors in nulling interferometers,'' \emph{Appl.\ Opt.}, vol.~43, pp.~6100--6123, 2004.
+\bibitem{oliveri2009} G.~Oliveri, M.~Donelli, and A.~Massa, ``Linear array thinning exploiting almost difference sets,'' \emph{IEEE Trans.\ Antennas Propag.}, vol.~57, pp.~3800--3812, 2009.
+\bibitem{jeske2014} J.~Jeske, J.~H.~Cole, and S.~F.~Huelga, ``Quantum metrology subject to spatially correlated Markovian noise: Restoring the Heisenberg limit,'' \emph{New J.\ Phys.}, vol.~16, 073039, 2014.
+\end{thebibliography}
+
+\end{document}
