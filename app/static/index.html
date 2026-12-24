@@ -1,0 +1,799 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="TopoNull Studio — Precision Wiring Topology Co-Design Platform for Synchronization-Invariant Wave Nulling, Medical HIFU Shielding, and Quantum Metrology." />
+  <title>TopoNull Studio — Precision Wiring Topology Co-Design Platform</title>
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <a class="skip-link" href="#main-workbench">Skip to engineering workbench</a>
+
+  <!-- Top Command Bar -->
+  <header class="topbar" role="banner">
+    <div class="topbar-main">
+      <div class="brand-cluster">
+        <div class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 36 36" width="32" height="32" fill="none">
+            <circle cx="18" cy="18" r="15" stroke="currentColor" stroke-opacity="0.28" stroke-width="1.5" stroke-dasharray="3 2.5" />
+            <circle cx="18" cy="18" r="9.5" stroke="var(--accent-cyan)" stroke-opacity="0.6" stroke-width="1.5" />
+            <circle cx="18" cy="18" r="3.8" fill="var(--accent-emerald)" />
+            <circle cx="18" cy="3" r="2.3" fill="#00e5ff" />
+            <circle cx="31" cy="10.5" r="2.3" fill="#ffb300" />
+            <circle cx="31" cy="25.5" r="2.3" fill="#ff4081" />
+            <circle cx="18" cy="33" r="2.3" fill="#00e5ff" />
+            <circle cx="5" cy="25.5" r="2.3" fill="#ffb300" />
+            <circle cx="5" cy="10.5" r="2.3" fill="#ff4081" />
+          </svg>
+        </div>
+        <div class="brand-copy">
+          <div class="brand-title-row">
+            <h1 class="brand-title">TopoNull Studio</h1>
+            <span class="brand-version">v2.4 CAD</span>
+          </div>
+          <p class="brand-subtitle">Synchronization-Invariant Wave &amp; Quantum Topology Co-Design</p>
+        </div>
+      </div>
+
+      <div class="engine-pill" id="engine-status-pill" role="status" aria-live="polite">
+        <span class="status-dot is-online" id="engine-status-dot" aria-hidden="true"></span>
+        <span class="engine-pill-text" id="engine-status-text">OR-Tools CP-SAT • PyTorch Sinkhorn • Lean 4 Certified (23 Theorems)</span>
+        <span class="engine-subbadge" id="engine-live-tag">LIVE ENGINE</span>
+      </div>
+
+      <div class="topbar-actions">
+        <button type="button" class="action-btn action-btn-tour" id="btn-tour-toggle" aria-expanded="true" aria-controls="tour-banner">
+          <svg viewBox="0 0 16 16" width="14" height="14" fill="none" aria-hidden="true">
+            <path d="M8 1.5L9.8 6.2L14.5 8L9.8 9.8L8 14.5L6.2 9.8L1.5 8L6.2 6.2L8 1.5Z" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round" />
+          </svg>
+          <span>Guided Tour</span>
+        </button>
+
+        <button type="button" class="action-btn action-btn-reel" id="btn-autoplay-reel" aria-pressed="false" title="Hands-free live cycling through all 5 breakthroughs">
+          <span class="reel-icon" id="reel-icon" aria-hidden="true">▶</span>
+          <span id="reel-label">Auto-Play Demo Reel</span>
+        </button>
+
+        <button type="button" class="action-btn action-btn-bom" id="btn-export-bom">
+          <svg viewBox="0 0 16 16" width="14" height="14" fill="none" aria-hidden="true">
+            <path d="M8 2V10.5M8 10.5L4.8 7.3M8 10.5L11.2 7.3M2.5 13.5H13.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
+          </svg>
+          <span>Export Wiring BOM</span>
+        </button>
+
+        <button type="button" class="action-btn action-btn-icon" id="btn-theme-toggle" aria-label="Switch to Daylight theme" title="Toggle Dark / Daylight cleanroom theme">
+          <svg id="icon-sun" viewBox="0 0 16 16" width="15" height="15" fill="none" aria-hidden="true">
+            <circle cx="8" cy="8" r="3.2" stroke="currentColor" stroke-width="1.4" />
+            <path d="M8 1.5V3M8 13V14.5M1.5 8H3M13 8H14.5M3.4 3.4L4.5 4.5M11.5 11.5L12.6 12.6M12.6 3.4L11.5 4.5M4.5 11.5L3.4 12.6" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" />
+          </svg>
+          <span id="theme-toggle-label">Daylight</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- 4 Workbench Navigation Tabs (ARIA Tablist, Keyboard 1-4 & Left/Right Arrows) -->
+    <div class="topbar-nav-row">
+      <div class="workbench-tablist" role="tablist" aria-label="TopoNull Engineering Workbenches">
+        <button type="button" role="tab" class="wb-tab is-active" id="tab-array" aria-selected="true" aria-controls="panel-array" tabindex="0" data-tab="array">
+          <span class="wb-tab-key" aria-hidden="true">1</span>
+          <span class="wb-tab-title">Phased Array &amp; Acoustics CAD</span>
+          <span class="wb-tab-meta">Ring • Disk • Cube • Q₄</span>
+        </button>
+        <button type="button" role="tab" class="wb-tab" id="tab-hifu" aria-selected="false" aria-controls="panel-hifu" tabindex="-1" data-tab="hifu">
+          <span class="wb-tab-key" aria-hidden="true">2</span>
+          <span class="wb-tab-title">Medical HIFU Shielding</span>
+          <span class="wb-tab-meta">3D Tumor-to-OAR</span>
+        </button>
+        <button type="button" role="tab" class="wb-tab" id="tab-quantum" aria-selected="false" aria-controls="panel-quantum" tabindex="-1" data-tab="quantum">
+          <span class="wb-tab-key" aria-hidden="true">3</span>
+          <span class="wb-tab-title">Quantum &amp; IBM QPU (<code>ibm_fez</code>)</span>
+          <span class="wb-tab-meta">DFS • QFI • 3D QED</span>
+        </button>
+        <button type="button" role="tab" class="wb-tab" id="tab-proofs" aria-selected="false" aria-controls="panel-proofs" tabindex="-1" data-tab="proofs">
+          <span class="wb-tab-key" aria-hidden="true">4</span>
+          <span class="wb-tab-title">Formal Proofs &amp; BOM Export</span>
+          <span class="wb-tab-meta">23 Theorems • BOM</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- 5-Step Guided Executive Demo Tour Banner -->
+    <section class="tour-banner" id="tour-banner" aria-label="Guided Executive Breakthrough Tour">
+      <div class="tour-header-cluster">
+        <span class="tour-kicker">EXECUTIVE WALKTHROUGH</span>
+        <h2 class="tour-heading" id="tour-step-title">1. Distribution Universality &amp; Bessel Cascade</h2>
+      </div>
+      <p class="tour-desc" id="tour-step-desc">
+        Switch Gaussian, Uniform, Bimodal ±σ, or Laplace phase jitter: optimal wiring P* and crossover kr* = 1.1892 remain 100% invariant (Theorem 2.1).
+      </p>
+      <div class="tour-steps-nav" role="group" aria-label="Breakthrough tour steps">
+        <button type="button" class="tour-step-pill is-active" data-tour-step="0">
+          <span class="step-num">1</span> Universality
+        </button>
+        <button type="button" class="tour-step-pill" data-tour-step="1">
+          <span class="step-num">2</span> +22.2 dB Parity Break
+        </button>
+        <button type="button" class="tour-step-pill" data-tour-step="2">
+          <span class="step-num">3</span> Ring j₀,₁ Ceiling
+        </button>
+        <button type="button" class="tour-step-pill" data-tour-step="3">
+          <span class="step-num">4</span> 3D Medical HIFU
+        </button>
+        <button type="button" class="tour-step-pill" data-tour-step="4">
+          <span class="step-num">5</span> IBM 156q ibm_fez
+        </button>
+        <button type="button" class="tour-nav-arrow" id="btn-tour-next" aria-label="Next tour breakthrough">Next →</button>
+      </div>
+      <div class="tour-reel-progress" id="tour-reel-progress" aria-hidden="true">
+        <div class="tour-reel-bar" id="tour-reel-bar"></div>
+      </div>
+    </section>
+  </header>
+
+  <!-- Main Engineering Workbench -->
+  <main id="main-workbench" class="workbench-shell">
+    <!-- 3-Column Engineering Layout (Active for Workbenches 1, 2, 3) -->
+    <div class="workbench-3col" id="workbench-3col">
+      <!-- LEFT RAIL: Hardware & Physics Controls -->
+      <aside class="rail rail-left" aria-label="Hardware and Physics Controls">
+        <div class="rail-header">
+          <h2 class="rail-title">Hardware &amp; Physics</h2>
+          <span class="sync-indicator" id="solver-sync-badge" aria-live="polite">60 FPS Ready</span>
+        </div>
+
+        <!-- Flagship Preset Selector -->
+        <div class="control-card preset-card">
+          <label class="field-label" for="preset-select">Flagship Co-Design Preset</label>
+          <select id="preset-select" class="select-input">
+            <option value="ring_12_3">1. N=12, G=3 Ring — Bessel Cascade</option>
+            <option value="asym_parity_12_4">2. N=12, G=4 Asymmetric (4,4,2,2) Parity Break</option>
+            <option value="ring_vs_disk_16_2">3. N=16, G=2 Ring j₀,₁=2.4048 vs Disk Law</option>
+            <option value="hifu_oar_24_4">4. N=24, G=4 3D HIFU Organ-at-Risk Shielding</option>
+            <option value="ibm_fez_6_2">5. IBM ibm_fez N=6, G=2 Asymmetric (4,2) DFS</option>
+            <option value="subradiant_12_3">6. N=12, G=3 3D Vector-QED Subradiant Ring</option>
+          </select>
+          <p class="preset-caption" id="preset-caption">
+            Exact finite-radius phase transitions NEAR → NEXT → SECTORS with zero synchronization hardware.
+          </p>
+        </div>
+
+        <!-- CONTROLS FOR TAB 1: PHASED ARRAY & ACOUSTICS CAD -->
+        <div class="controls-group" id="controls-array">
+          <div class="control-card">
+            <h3 class="card-section-title">Array Manifold &amp; Domains</h3>
+
+            <div class="field-row">
+              <label class="field-label" for="ctrl-geometry">Array Geometry</label>
+              <select id="ctrl-geometry" class="select-input">
+                <option value="ring">Ring Manifold S¹ (2D Circular)</option>
+                <option value="disk">Solid Disk B² (2D Aperture)</option>
+                <option value="cube">3D Cube Q₃ (N=8, 8-Way Degeneracy)</option>
+                <option value="q4">4D Hypercube Q₄ (N=16, Re-Entrant)</option>
+              </select>
+            </div>
+
+            <div class="slider-block">
+              <div class="slider-header">
+                <label class="field-label" for="ctrl-n">Emitters <code>N</code></label>
+                <output class="slider-val" id="out-n" for="ctrl-n">12</output>
+              </div>
+              <input type="range" id="ctrl-n" min="4" max="36" step="2" value="12" aria-valuetext="12 emitters" />
+              <span class="field-hint" id="hint-geometry-n">Even dipole balance across circumference</span>
+            </div>
+
+            <div class="slider-block">
+              <div class="slider-header">
+                <label class="field-label" for="ctrl-g">Clock Domains <code>G</code></label>
+                <output class="slider-val" id="out-g" for="ctrl-g">3</output>
+              </div>
+              <input type="range" id="ctrl-g" min="2" max="6" step="1" value="3" aria-valuetext="3 clock domains" />
+            </div>
+
+            <div class="slider-block">
+              <div class="slider-header">
+                <label class="field-label" for="ctrl-kr">Target Quiet-Zone <code>kr</code></label>
+                <output class="slider-val" id="out-kr" for="ctrl-kr">0.90 (0.14λ)</output>
+              </div>
+              <input type="range" id="ctrl-kr" min="0.05" max="4.50" step="0.01" value="0.90" aria-valuetext="kr 0.90" />
+            </div>
+
+            <label class="toggle-row" for="ctrl-asym">
+              <span class="toggle-copy">
+                <span class="toggle-title">Allow Asymmetric Parity-Breaking</span>
+                <span class="toggle-sub">Unlocks (4,4,2,2) on N=12, G=4 (+22.2 dB)</span>
+              </span>
+              <input type="checkbox" id="ctrl-asym" class="toggle-checkbox" />
+              <span class="toggle-track" aria-hidden="true"></span>
+            </label>
+          </div>
+
+          <div class="control-card">
+            <h3 class="card-section-title">Unsynchronized Clock Noise</h3>
+
+            <div class="slider-block">
+              <div class="slider-header">
+                <label class="field-label" for="ctrl-sigma">Clock Phase Jitter <code>σ_clk</code></label>
+                <output class="slider-val" id="out-sigma" for="ctrl-sigma">20°</output>
+              </div>
+              <input type="range" id="ctrl-sigma" min="0" max="60" step="1" value="20" aria-valuetext="20 degrees" />
+            </div>
+
+            <div class="field-row">
+              <label class="field-label" for="ctrl-dist">Error Distribution Law</label>
+              <select id="ctrl-dist" class="select-input">
+                <option value="gaussian">Gaussian Normal N(0, σ²)</option>
+                <option value="uniform">Uniform Box [−√3 σ, +√3 σ]</option>
+                <option value="bimodal">Bimodal Two-Point ±σ</option>
+                <option value="laplace">Heavy-Tail Laplace(0, σ/√2)</option>
+              </select>
+              <div class="universality-callout" id="universality-badge">
+                <span class="univ-icon" aria-hidden="true">✓</span>
+                <span><strong>100% Distribution-Universal (Thm 2.1):</strong> Optimal P* &amp; kr* are strictly invariant across all i.i.d. laws.</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="control-card">
+            <h3 class="card-section-title">Manufacturing Tolerances &amp; Solvers</h3>
+
+            <div class="dual-sliders">
+              <div class="slider-block compact">
+                <div class="slider-header">
+                  <label class="field-label" for="ctrl-gain-tol">Gain Tol</label>
+                  <output class="slider-val" id="out-gain-tol" for="ctrl-gain-tol">±0.0%</output>
+                </div>
+                <input type="range" id="ctrl-gain-tol" min="0" max="15" step="0.5" value="0" aria-valuetext="plus minus 0 percent gain tolerance" />
+              </div>
+
+              <div class="slider-block compact">
+                <div class="slider-header">
+                  <label class="field-label" for="ctrl-pos-tol">Pos Tol</label>
+                  <output class="slider-val" id="out-pos-tol" for="ctrl-pos-tol">±0.0 mm</output>
+                </div>
+                <input type="range" id="ctrl-pos-tol" min="0" max="2.0" step="0.1" value="0" aria-valuetext="plus minus 0 millimeters position tolerance" />
+              </div>
+            </div>
+
+            <div class="solver-btn-stack">
+              <button type="button" class="solver-btn solver-btn-primary is-selected" id="btn-solve-cpsat">
+                <span class="solver-btn-main">Run OR-Tools CP-SAT Exact</span>
+                <span class="solver-btn-tag">Discrete Cert</span>
+              </button>
+              <button type="button" class="solver-btn solver-btn-secondary" id="btn-solve-sinkhorn">
+                <span class="solver-btn-main">Run PyTorch Sinkhorn Co-Design</span>
+                <span class="solver-btn-tag">Fair |w|=1/√N</span>
+              </button>
+              <button type="button" class="solver-btn solver-btn-reset" id="btn-reset-manual" hidden>
+                <span>Manual Rewire Active — Reset to Optimal P*</span>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- CONTROLS FOR TAB 2: MEDICAL HIFU SHIELDING -->
+        <div class="controls-group" id="controls-hifu" hidden>
+          <div class="control-card">
+            <h3 class="card-section-title">3D Hemispherical HIFU Array</h3>
+
+            <div class="slider-block">
+              <div class="slider-header">
+                <label class="field-label" for="hifu-n">Transducers <code>N</code></label>
+                <output class="slider-val" id="out-hifu-n" for="hifu-n">24</output>
+              </div>
+              <input type="range" id="hifu-n" min="8" max="36" step="2" value="24" aria-valuetext="24 transducers" />
+            </div>
+
+            <div class="slider-block">
+              <div class="slider-header">
+                <label class="field-label" for="hifu-g">Driver Clock Boards <code>G</code></label>
+                <output class="slider-val" id="out-hifu-g" for="hifu-g">4</output>
+              </div>
+              <input type="range" id="hifu-g" min="2" max="6" step="1" value="4" aria-valuetext="4 driver clock boards" />
+            </div>
+
+            <div class="slider-block">
+              <div class="slider-header">
+                <label class="field-label" for="hifu-sigma">Driver Clock Jitter <code>σ_clk</code></label>
+                <output class="slider-val" id="out-hifu-sigma" for="hifu-sigma">18°</output>
+              </div>
+              <input type="range" id="hifu-sigma" min="0" max="45" step="1" value="18" aria-valuetext="18 degrees driver jitter" />
+            </div>
+
+            <div class="slider-block">
+              <div class="slider-header">
+                <label class="field-label" for="hifu-oar-dist">OAR Center Offset</label>
+                <output class="slider-val" id="out-hifu-oar-dist" for="hifu-oar-dist">12.0 mm</output>
+              </div>
+              <input type="range" id="hifu-oar-dist" min="8" max="20" step="0.5" value="12.0" aria-valuetext="12.0 millimeters OAR offset" />
+            </div>
+
+            <div class="slider-block">
+              <div class="slider-header">
+                <label class="field-label" for="hifu-freq">Ultrasound Frequency</label>
+                <output class="slider-val" id="out-hifu-freq" for="hifu-freq">1.0 MHz</output>
+              </div>
+              <input type="range" id="hifu-freq" min="0.5" max="2.5" step="0.1" value="1.0" aria-valuetext="1.0 megahertz" />
+            </div>
+
+            <label class="toggle-row" for="hifu-asym">
+              <span class="toggle-copy">
+                <span class="toggle-title">Asymmetric OAR Null Allocation</span>
+                <span class="toggle-sub">Suppress jitter side-lobes inside 4.5 mm OAR</span>
+              </span>
+              <input type="checkbox" id="hifu-asym" class="toggle-checkbox" checked />
+              <span class="toggle-track" aria-hidden="true"></span>
+            </label>
+
+            <div class="solver-btn-stack">
+              <button type="button" class="solver-btn solver-btn-primary is-selected" id="btn-solve-hifu">
+                <span class="solver-btn-main">Optimize 3D Clinical OAR Shield</span>
+                <span class="solver-btn-tag">Focal + Null</span>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- CONTROLS FOR TAB 3: QUANTUM & IBM QPU (ibm_fez) -->
+        <div class="controls-group" id="controls-quantum" hidden>
+          <div class="control-card">
+            <h3 class="card-section-title">Quantum Co-Design Protocol</h3>
+
+            <div class="field-row">
+              <label class="field-label" for="q-mode">Physical Regime</label>
+              <select id="q-mode" class="select-input">
+                <option value="dfs_ramsey">IBM Fez Dipole-GHZ Ramsey DFS</option>
+                <option value="qfi_centroid">QFI–Centroid Gradient Sensor</option>
+                <option value="subradiant_qed">3D Vector-QED 1p/2p Subradiance</option>
+              </select>
+            </div>
+
+            <div class="slider-block">
+              <div class="slider-header">
+                <label class="field-label" for="q-n">Qubits / Emitters <code>N</code></label>
+                <output class="slider-val" id="out-q-n" for="q-n">6 (ibm_fez QPU)</output>
+              </div>
+              <input type="range" id="q-n" min="4" max="12" step="2" value="6" aria-valuetext="6 qubits" />
+            </div>
+
+            <div class="slider-block">
+              <div class="slider-header">
+                <label class="field-label" for="q-g">Control Lines / Clocks <code>G</code></label>
+                <output class="slider-val" id="out-q-g" for="q-g">2</output>
+              </div>
+              <input type="range" id="q-g" min="2" max="4" step="1" value="2" aria-valuetext="2 control lines" />
+            </div>
+
+            <label class="toggle-row" for="q-asym">
+              <span class="toggle-copy">
+                <span class="toggle-title">Asymmetric (4,2) Parity-Wall Breaker</span>
+                <span class="toggle-sub">Locks ||c_g|| = 0 on N=6 hexagon (+23.3% QPU CFI)</span>
+              </span>
+              <input type="checkbox" id="q-asym" class="toggle-checkbox" checked />
+              <span class="toggle-track" aria-hidden="true"></span>
+            </label>
+
+            <div class="slider-block" id="block-q-sigma">
+              <div class="slider-header">
+                <label class="field-label" for="q-sigma">Line Phase Jitter <code>σ_clk</code></label>
+                <output class="slider-val" id="out-q-sigma" for="q-sigma">15°</output>
+              </div>
+              <input type="range" id="q-sigma" min="0" max="45" step="1" value="15" aria-valuetext="15 degrees line jitter" />
+            </div>
+
+            <div class="slider-block" id="block-q-dephasing">
+              <div class="slider-header">
+                <label class="field-label" for="q-dephasing">Block Dephasing <code>p</code></label>
+                <output class="slider-val" id="out-q-dephasing" for="q-dephasing">0.35</output>
+              </div>
+              <input type="range" id="q-dephasing" min="0.01" max="1.00" step="0.01" value="0.35" aria-valuetext="0.35 block dephasing" />
+            </div>
+
+            <div class="slider-block" id="block-q-lattice">
+              <div class="slider-header">
+                <label class="field-label" for="q-lattice">Ring Lattice Spacing <code>a/λ</code></label>
+                <output class="slider-val" id="out-q-lattice" for="q-lattice">0.080 λ</output>
+              </div>
+              <input type="range" id="q-lattice" min="0.04" max="0.28" step="0.005" value="0.08" aria-valuetext="0.080 lattice spacing" />
+            </div>
+
+            <div class="solver-btn-stack">
+              <button type="button" class="solver-btn solver-btn-primary is-selected" id="btn-solve-quantum">
+                <span class="solver-btn-main">Simulate Quantum Topology</span>
+                <span class="solver-btn-tag">DFS + QPU</span>
+              </button>
+              <button type="button" class="solver-btn solver-btn-reset" id="btn-reset-quantum-manual" hidden>
+                <span>Manual Qubit Rewire Active — Reset to Optimal</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      </aside>
+
+      <!-- CENTER STAGE: Split-Screen Visual Comparison & Scientific Plots -->
+      <section class="center-stage" aria-label="Interactive Simulation Stage">
+        <!-- TAB 1 PANEL: PHASED ARRAY & ACOUSTICS CAD -->
+        <div role="tabpanel" id="panel-array" aria-labelledby="tab-array" class="stage-panel">
+          <div class="stage-toolbar">
+            <div class="view-mode-pills" role="group" aria-label="Wave visualization mode">
+              <button type="button" class="mode-pill is-active" id="btn-mode-wave" aria-pressed="true">
+                <span class="live-pulse-dot" aria-hidden="true"></span>
+                <span>Live 60 FPS Jittering Wavefronts</span>
+              </button>
+              <button type="button" class="mode-pill" id="btn-mode-heatmap" aria-pressed="false">
+                <span>Expected Leakage (dB) Heatmap</span>
+              </button>
+            </div>
+
+            <div class="stage-toolbar-right">
+              <button type="button" class="play-pill" id="btn-wave-play" aria-label="Pause live wavefront animation" title="Toggle Play/Pause (Space)">
+                <span id="wave-play-icon" aria-hidden="true">⏸</span>
+                <span id="wave-play-text">Pause [Space]</span>
+              </button>
+              <span class="rewire-tip" id="hover-readout">Click any emitter on right canvas to rewire clock live</span>
+            </div>
+          </div>
+
+          <div class="dual-canvas-grid">
+            <article class="canvas-card canvas-card-baseline">
+              <div class="canvas-card-header">
+                <div>
+                  <h2 class="canvas-card-title">Standard Contiguous Wiring</h2>
+                  <p class="canvas-card-sub">Unsynchronized board blocks • Violent quiet-zone flash</p>
+                </div>
+                <span class="db-pill db-pill-warn" id="badge-baseline-db">−12.4 dB</span>
+              </div>
+              <div class="canvas-viewport">
+                <canvas id="canvas-baseline" role="img" aria-label="Standard contiguous clock wiring spatial wave field"></canvas>
+              </div>
+            </article>
+
+            <article class="canvas-card canvas-card-optimal">
+              <div class="canvas-card-header">
+                <div>
+                  <h2 class="canvas-card-title">TopoNull Co-Designed Wiring</h2>
+                  <p class="canvas-card-sub" id="optimal-card-sub">Multipole Taylor nulling • Click emitter to cycle CLK</p>
+                </div>
+                <span class="db-pill db-pill-good" id="badge-optimal-db">−34.6 dB</span>
+              </div>
+              <div class="canvas-viewport">
+                <canvas id="canvas-optimal" role="img" aria-label="TopoNull co-designed clock wiring spatial wave field. Click an emitter node to cycle its clock domain."></canvas>
+              </div>
+            </article>
+          </div>
+
+          <article class="chart-card">
+            <div class="chart-card-header">
+              <div>
+                <h3 class="chart-card-title">Finite-Radius Bessel Phase-Transition Diagram</h3>
+                <p class="chart-card-sub" id="crossover-subtitle">Exact crossover cascade NEAR → NEXT → SECTORS • Ring ceiling j₀,₁ = 2.4048 vs. Disk linear law</p>
+              </div>
+              <div class="chart-badges">
+                <span class="micro-tag micro-tag-cyan" id="tag-active-kr">kr = 0.90</span>
+                <span class="micro-tag micro-tag-violet" id="tag-ceiling-kr">Ring j₀,₁ = 2.4048</span>
+              </div>
+            </div>
+            <div class="chart-viewport">
+              <canvas id="canvas-chart" role="img" aria-label="Expected quiet-zone leakage in decibels versus normalized radius kr"></canvas>
+            </div>
+          </article>
+        </div>
+
+        <!-- TAB 2 PANEL: MEDICAL HIFU SHIELDING -->
+        <div role="tabpanel" id="panel-hifu" aria-labelledby="tab-hifu" class="stage-panel" hidden>
+          <div class="stage-toolbar">
+            <div class="stage-banner-info">
+              <span class="clinical-kicker">3D FOCUSED ULTRASOUND ABLATION</span>
+              <span class="stage-banner-text">Tumor Focus <code>(0, 0, 0 mm)</code> • Organ-at-Risk Shield <code>r = 4.5 mm</code></span>
+            </div>
+            <div class="stage-toolbar-right">
+              <span class="clinical-status-badge is-safe" id="hifu-safety-pill">THERMAL OAR SAFE</span>
+            </div>
+          </div>
+
+          <div class="dual-canvas-grid">
+            <article class="canvas-card canvas-card-baseline">
+              <div class="canvas-card-header">
+                <div>
+                  <h2 class="canvas-card-title">Standard Driver-Bank Wiring</h2>
+                  <p class="canvas-card-sub">Clock jitter scatters high acoustic sidelobes into OAR</p>
+                </div>
+                <span class="db-pill db-pill-warn" id="badge-hifu-base-db">OAR −13.8 dB</span>
+              </div>
+              <div class="canvas-viewport">
+                <canvas id="canvas-hifu-baseline" role="img" aria-label="Standard driver bank HIFU acoustic cross-section showing Organ-at-Risk exposure"></canvas>
+              </div>
+            </article>
+
+            <article class="canvas-card canvas-card-optimal">
+              <div class="canvas-card-header">
+                <div>
+                  <h2 class="canvas-card-title">TopoNull OAR-Shielded Topology</h2>
+                  <p class="canvas-card-sub">Driver jitter steered out of OAR with full tumor peak</p>
+                </div>
+                <span class="db-pill db-pill-good" id="badge-hifu-opt-db">OAR −28.4 dB</span>
+              </div>
+              <div class="canvas-viewport">
+                <canvas id="canvas-hifu-optimal" role="img" aria-label="TopoNull shielded HIFU acoustic cross-section protecting the Organ-at-Risk"></canvas>
+              </div>
+            </article>
+          </div>
+
+          <article class="chart-card">
+            <div class="chart-card-header">
+              <div>
+                <h3 class="chart-card-title">Clinical Acoustic Dose Contrast &amp; OAR Thermal Margin</h3>
+                <p class="chart-card-sub" id="hifu-profile-sub">Focal ablation selectivity maintained under unsynchronized multi-board driver jitter</p>
+              </div>
+              <div class="chart-badges">
+                <span class="micro-tag micro-tag-emerald" id="tag-hifu-contrast">Contrast 28.4 dB</span>
+              </div>
+            </div>
+            <div class="chart-viewport chart-viewport-compact">
+              <canvas id="canvas-hifu-chart" role="img" aria-label="Clinical acoustic dose comparison across Tumor Peak, Baseline OAR, and TopoNull Protected OAR"></canvas>
+            </div>
+          </article>
+        </div>
+
+        <!-- TAB 3 PANEL: QUANTUM & IBM QPU (ibm_fez) -->
+        <div role="tabpanel" id="panel-quantum" aria-labelledby="tab-quantum" class="stage-panel" hidden>
+          <div class="stage-toolbar">
+            <div class="qpu-provenance-pill">
+              <span class="live-pulse-dot is-violet" aria-hidden="true"></span>
+              <span id="qpu-provenance-text"><strong>IBM Heron r2 QPU (<code>ibm_fez</code> • 156q)</strong> • Job <code>dcmkkje3bgfs73dtje40</code> • 2,048 shots/phase</span>
+            </div>
+            <div class="stage-toolbar-right">
+              <span class="dfs-status-pill is-locked" id="quantum-dfs-pill">ZERO-CENTROID DFS LOCKED</span>
+            </div>
+          </div>
+
+          <div class="quantum-split-grid">
+            <article class="canvas-card">
+              <div class="canvas-card-header">
+                <div>
+                  <h2 class="canvas-card-title">Qubit Ring &amp; Geometric Centroids <code>c_g</code></h2>
+                  <p class="canvas-card-sub">Click any qubit node to reassign control line &amp; test DFS lock</p>
+                </div>
+                <span class="db-pill db-pill-good" id="badge-centroid-norm">max ‖c_g‖ = 0.000</span>
+              </div>
+              <div class="canvas-viewport canvas-viewport-quantum">
+                <canvas id="canvas-quantum-topology" role="img" aria-label="Quantum emitter ring showing control line assignments and domain centroid vectors. Click a qubit to cycle its control line."></canvas>
+              </div>
+            </article>
+
+            <article class="canvas-card">
+              <div class="canvas-card-header">
+                <div>
+                  <h2 class="canvas-card-title" id="quantum-chart-title">Ramsey Parity Fringes &amp; IBM QPU Data</h2>
+                  <p class="canvas-card-sub" id="quantum-chart-sub">Asymmetric (4,2) shatters balanced (3,3) hexagon parity wall</p>
+                </div>
+                <span class="micro-tag micro-tag-violet" id="badge-quantum-metric">CFI = 7.95</span>
+              </div>
+              <div class="canvas-viewport canvas-viewport-quantum">
+                <canvas id="canvas-quantum-chart" role="img" aria-label="Quantum metrology and subradiance performance plot with IBM QPU experimental overlay"></canvas>
+              </div>
+            </article>
+          </div>
+
+          <article class="qpu-telemetry-bar" aria-label="IBM Quantum Hardware Execution Metadata">
+            <div class="qpu-meta-item">
+              <span class="qpu-meta-label">Hardware Backend</span>
+              <span class="qpu-meta-val" id="qpu-meta-backend">ibm_fez (156q Heron r2)</span>
+            </div>
+            <div class="qpu-meta-item">
+              <span class="qpu-meta-label">Physical Qubit Chain</span>
+              <span class="qpu-meta-val" id="qpu-meta-qubits">[109, 110, 118, 98, 111, 112]</span>
+            </div>
+            <div class="qpu-meta-item">
+              <span class="qpu-meta-label">ISA Circuit Depth</span>
+              <span class="qpu-meta-val" id="qpu-meta-depth">21 (8 CZ gates)</span>
+            </div>
+            <div class="qpu-meta-item">
+              <span class="qpu-meta-label">Hardware CFI Gain</span>
+              <span class="qpu-meta-val is-accent" id="qpu-meta-gain">7.95 vs 6.44 Bal / 1.34 Halves (5.95×)</span>
+            </div>
+          </article>
+        </div>
+      </section>
+
+      <!-- RIGHT RAIL: Real-Time Telemetry KPIs, Wiring Pinout Matrix & Active Theorem Certificate -->
+      <aside class="rail rail-right" aria-label="Real-Time Telemetry, Wiring Pinout and Formal Certificate">
+        <div class="rail-header">
+          <h2 class="rail-title">Telemetry &amp; Pinout</h2>
+          <span class="micro-tag micro-tag-emerald" id="telemetry-mode-tag">CERTIFIED</span>
+        </div>
+
+        <!-- Tabular-Numeral KPI Stack -->
+        <div class="kpi-grid">
+          <div class="kpi-card kpi-card-hero" id="kpi-hero-card">
+            <div class="kpi-top-row">
+              <span class="kpi-label" id="kpi-gain-label">Net Topology Gain</span>
+              <span class="kpi-delta-pill" id="kpi-gain-badge">ZERO HARDWARE</span>
+            </div>
+            <div class="kpi-hero-value" id="kpi-gain-value">+22.19 dB</div>
+            <div class="kpi-subtext" id="kpi-gain-sub">Quiet-zone suppression over contiguous blocks</div>
+          </div>
+
+          <div class="kpi-row-2col">
+            <div class="kpi-card">
+              <span class="kpi-label" id="kpi-opt-label">TopoNull Optimal</span>
+              <div class="kpi-value is-good" id="kpi-opt-value">−34.6 dB</div>
+              <div class="kpi-subtext" id="kpi-base-compare">vs −12.4 dB baseline</div>
+            </div>
+
+            <div class="kpi-card">
+              <span class="kpi-label" id="kpi-order-label">Nulling Order</span>
+              <div class="kpi-value" id="kpi-order-value">Order 2</div>
+              <div class="kpi-subtext" id="kpi-order-sub">Taylor multipole lock</div>
+            </div>
+          </div>
+
+          <div class="kpi-row-2col">
+            <div class="kpi-card">
+              <span class="kpi-label" id="kpi-balance-label">Domain Load</span>
+              <div class="kpi-value kpi-value-mono" id="kpi-balance-value">(4, 4, 4)</div>
+              <div class="kpi-subtext" id="kpi-balance-sub">Balanced Allocation</div>
+            </div>
+
+            <div class="kpi-card">
+              <span class="kpi-label">Solver Latency</span>
+              <div class="kpi-value kpi-value-mono" id="kpi-latency-value">12.4 ms</div>
+              <div class="kpi-subtext" id="kpi-solver-name">OR-Tools CP-SAT</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Interactive Channel-to-Element Pinout Pills -->
+        <section class="pinout-card" aria-labelledby="pinout-heading">
+          <div class="pinout-header">
+            <h3 class="card-section-title" id="pinout-heading">Channel-to-Element Pinout</h3>
+            <span class="pinout-hint">Click pill to cycle CLK</span>
+          </div>
+          <div class="domain-legend-row" id="domain-legend-row" aria-label="Active clock domain color legend"></div>
+          <div class="pinout-grid" id="pinout-pills-grid" role="group" aria-label="Interactive element to clock domain wiring pills"></div>
+        </section>
+
+        <!-- Active Lean 4 Formal Certificate Card -->
+        <section class="cert-card" aria-labelledby="cert-heading">
+          <div class="cert-header">
+            <span class="cert-shield" aria-hidden="true">✓</span>
+            <div>
+              <h3 class="cert-title" id="cert-heading">Lean 4 Formal Certificate</h3>
+              <span class="cert-meta">v4.20.0 • 0 sorry • Standard Axioms</span>
+            </div>
+          </div>
+          <div class="cert-body">
+            <div class="cert-module-row">
+              <code class="cert-module" id="cert-module-name">WaveNulling/Universality.lean</code>
+              <span class="cert-line" id="cert-module-line">L59</span>
+            </div>
+            <div class="cert-theorem-name" id="cert-theorem-name">distributional_universality_decomp</div>
+            <p class="cert-summary" id="cert-theorem-summary">
+              Proves exact decomposition E(P) = ν²μ² E_sync + ν²(1−μ²) E_unif(P) + (1−ν²) diagSum: optimal topology P* and all crossovers kr* are strictly invariant across all i.i.d. clock error distributions.
+            </p>
+            <button type="button" class="cert-link-btn" id="btn-inspect-proof">
+              <span>Inspect in Lean 4 Proof Explorer →</span>
+            </button>
+          </div>
+        </section>
+      </aside>
+    </div>
+
+    <!-- TAB 4 FULL WORKBENCH: FORMAL PROOFS & HARDWARE BOM EXPORTER -->
+    <section role="tabpanel" id="panel-proofs" aria-labelledby="tab-proofs" class="proofs-bom-workbench" hidden>
+      <div class="proofs-bom-grid">
+        <!-- Left Pane: 23 Lean 4 Theorems + 2 Lemmas Explorer -->
+        <div class="proofs-explorer-pane">
+          <div class="pane-header">
+            <div>
+              <span class="pane-kicker">FORMAL MACHINE-CHECKED MATHEMATICS</span>
+              <h2 class="pane-title">Lean 4 Theorem &amp; Certificate Explorer</h2>
+              <p class="pane-sub">6 modules • 23 verified theorems + 2 public lemmas • 0 <code>sorry</code> • Standard Lean 4 axioms only</p>
+            </div>
+            <div class="lean-toolchain-pill">
+              <code>leanprover/lean4:v4.20.0</code>
+            </div>
+          </div>
+
+          <div class="proofs-filter-bar">
+            <div class="search-field-wrap">
+              <label class="sr-only" for="proof-search">Search Lean 4 theorems and modules</label>
+              <input type="search" id="proof-search" class="search-input" placeholder="Filter by theorem name, physics topic, or module (e.g. LamLeung, QFI, Turan)..." />
+            </div>
+            <div class="module-filter-pills" id="module-filter-pills" role="group" aria-label="Filter theorems by Lean module">
+              <button type="button" class="mod-pill is-active" data-module="all">All (25)</button>
+              <button type="button" class="mod-pill" data-module="Universality.lean">Universality</button>
+              <button type="button" class="mod-pill" data-module="HypercubeLaw.lean">HypercubeLaw</button>
+              <button type="button" class="mod-pill" data-module="VortexLamLeung.lean">VortexLamLeung</button>
+              <button type="button" class="mod-pill" data-module="QFICentroid.lean">QFICentroid</button>
+              <button type="button" class="mod-pill" data-module="TuranCuts.lean">TuranCuts</button>
+              <button type="button" class="mod-pill" data-module="FrontierTheorems.lean">FrontierTheorems</button>
+            </div>
+          </div>
+
+          <div class="theorems-list" id="theorems-list" aria-live="polite"></div>
+        </div>
+
+        <!-- Right Pane: Hardware Wiring BOM & Publication Schematic Exporter -->
+        <div class="bom-exporter-pane" id="bom-export-panel">
+          <div class="pane-header">
+            <div>
+              <span class="pane-kicker">LAB &amp; MANUFACTURING DELIVERABLES</span>
+              <h2 class="pane-title">Hardware Pinout BOM &amp; Schematic Export</h2>
+              <p class="pane-sub">Generate production coax/FPGA wiring tables, JSON topology specs, and vector schematics</p>
+            </div>
+          </div>
+
+          <div class="bom-target-row">
+            <label class="field-label" for="bom-target-select">Active Workbench Design to Export</label>
+            <select id="bom-target-select" class="select-input">
+              <option value="array">Phased Array &amp; Acoustics CAD Topology</option>
+              <option value="hifu">3D Medical HIFU OAR-Shielded Topology</option>
+              <option value="quantum">Quantum Register / Control-Line Topology</option>
+            </select>
+          </div>
+
+          <div class="bom-export-buttons">
+            <button type="button" class="export-card-btn" id="btn-dl-svg">
+              <span class="export-ext is-cyan">SVG</span>
+              <span class="export-btn-copy">
+                <strong>Vector Schematic (.svg)</strong>
+                <span>Publication diagram + pinout legend</span>
+              </span>
+            </button>
+
+            <button type="button" class="export-card-btn" id="btn-dl-csv">
+              <span class="export-ext is-emerald">CSV</span>
+              <span class="export-btn-copy">
+                <strong>Hardware Pinout BOM (.csv)</strong>
+                <span>Channel, XYZ coords, polarity &amp; clock bus</span>
+              </span>
+            </button>
+
+            <button type="button" class="export-card-btn" id="btn-dl-json">
+              <span class="export-ext is-violet">JSON</span>
+              <span class="export-btn-copy">
+                <strong>Full Co-Design Spec (.json)</strong>
+                <span>Topology, metrics &amp; Lean 4 certificates</span>
+              </span>
+            </button>
+          </div>
+
+          <div class="export-status-toast" id="export-status-toast" role="status" aria-live="polite" hidden></div>
+
+          <!-- Live Vector Schematic SVG Preview -->
+          <div class="svg-preview-card">
+            <div class="svg-preview-header">
+              <h3 class="card-section-title">Live Vector Schematic Preview</h3>
+              <span class="micro-tag micro-tag-cyan" id="bom-summary-badge">N=12 • G=3</span>
+            </div>
+            <div class="svg-preview-container" id="svg-preview-container" role="img" aria-label="Vector schematic preview of active wiring topology"></div>
+          </div>
+
+          <!-- Complete Pinout Specification Table -->
+          <div class="bom-table-card">
+            <h3 class="card-section-title">Channel-to-Board Pinout Schedule</h3>
+            <div class="bom-table-scroll">
+              <table class="bom-table">
+                <thead>
+                  <tr>
+                    <th scope="col">Channel</th>
+                    <th scope="col">Coordinates</th>
+                    <th scope="col">Weight / Sign</th>
+                    <th scope="col">Clock Domain</th>
+                    <th scope="col">Phase</th>
+                  </tr>
+                </thead>
+                <tbody id="bom-table-body"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script src="/sim_canvas.js"></script>
+  <script src="/app.js"></script>
+</body>
+</html>
