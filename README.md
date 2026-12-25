@@ -52,6 +52,7 @@ Coherent wave arrays in acoustics, millimeter-wave phased arrays, optical nullin
   - `ibm_quantum_hardware_experiment.py` — Qiskit Aer, real IBM Quantum Open-Plan (`SamplerV2`) Ramsey parity hardware experiment, and `--reanalyze-json` bootstrap CI auditor.
 - `figures/` — Publication figures `fig1_phase_diagram.png` through `fig11_ibm_fez_real_qpu.png`.
 - `data/` — Verified JSON outputs (`master_results.json`, `results_summary.json`, `asymptotic_scaling_results.json`, `cross_disciplinary_results.json`, `ibm_qpu_results.json`).
+- `app/` & `run_studio.sh` — **TopoNull Studio v3.0**, an interactive local web workbench (FastAPI + real-time 2D/3D acoustic, RF/mmWave, optical, ultrasound, and NISQ quantum simulators, Dirty Lab robustness controls, and live Lean 4 proof viewer) with backend test suite `app/test_backend.py`.
 - `original/` — Archival 8-page Hebrew baseline research note (`quiet-zones.pdf`, preserved verbatim for provenance; predates the English bibliography audit and contains an old Ref. `[7]` that was removed from both English manuscripts).
 
 ---
@@ -87,6 +88,15 @@ python ibm_quantum_hardware_experiment.py --mode ibm_qpu --qubits 4 6 8 --sigma-
 cd lean
 lake exe cache get
 lake build
+```
+
+### 3. TopoNull Studio (Interactive Workbench)
+```bash
+./run_studio.sh
+# Launches local server on 127.0.0.1 port 8765
+
+# Run backend API & physics tests:
+.venv/bin/python app/test_backend.py
 ```
 
 ---

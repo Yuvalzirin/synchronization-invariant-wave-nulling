@@ -73,6 +73,9 @@ class OptimizeArrayRequest(BaseModel):
     manual_assignment: Optional[List[int]] = None
     gain_tol: float = Field(default=0.0, ge=0.0, le=50.0)
     pos_tol_mm: float = Field(default=0.0, ge=0.0, le=50.0)
+    indep_phase_deg: float = Field(default=0.0, ge=0.0, le=45.0)
+    coupling_strength: float = Field(default=0.0, ge=0.0, le=0.50)
+    multipath_rho: float = Field(default=0.0, ge=0.0, le=0.95)
     grid_res: int = Field(default=56, ge=16, le=96)
 
 
@@ -85,6 +88,9 @@ class HifuSimulateRequest(BaseModel):
     oar_offset_mm: float = Field(default=12.0, ge=5.5, le=26.0)
     allow_asymmetric: bool = True
     freq_mhz: float = Field(default=1.0, ge=0.25, le=3.0)
+    tissue_aberration_deg: float = Field(default=0.0, ge=0.0, le=60.0)
+    breathing_motion_mm: float = Field(default=0.0, ge=0.0, le=8.0)
+    manual_assignment: Optional[List[int]] = None
     grid_res: int = Field(default=56, ge=16, le=96)
 
 
@@ -98,6 +104,9 @@ class QuantumSimulateRequest(BaseModel):
     dephasing_p: float = Field(default=0.35, ge=0.0, le=1.0)
     lattice_a_over_lambda: float = Field(default=0.08, ge=0.03, le=0.50)
     allow_asymmetric: bool = True
+    t1_t2_decay: float = Field(default=0.0, ge=0.0, le=0.80)
+    zz_crosstalk: float = Field(default=0.0, ge=0.0, le=0.60)
+    readout_err: float = Field(default=0.0, ge=0.0, le=0.25)
     manual_assignment: Optional[List[int]] = None
 
 
@@ -137,7 +146,9 @@ class TopoNullRequestHandler(BaseHTTPRequestHandler):
         self._send_cors_headers()
         self.send_header("Content-Type", content_type)
         self.send_header("Content-Length", str(len(content)))
-        self.send_header("Cache-Control", "no-cache")
+        self.send_header("Cache-Control", "no-store, must-revalidate")
+        self.send_header("Pragma", "no-cache")
+        self.send_header("Expires", "0")
         self.end_headers()
         self.wfile.write(content)
 

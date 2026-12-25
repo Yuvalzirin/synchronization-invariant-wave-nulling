@@ -520,6 +520,7 @@ class TopoNullBackendTestSuite(unittest.TestCase):
                 st_f, raw_f, hdr_f, _ = self._raw_http_request("GET", rel)
                 self.assertEqual(st_f, 200)
                 self.assertIn(expected_mime, hdr_f.get("content-type", ""))
+                self.assertEqual(hdr_f.get("cache-control"), "no-store, must-revalidate")
                 self.assertGreater(len(raw_f), 100)
 
         # Invalid endpoint -> 404 JSON
@@ -531,6 +532,109 @@ class TopoNullBackendTestSuite(unittest.TestCase):
         st_422, err_422, _ = self._post_json("/api/optimize-array", {"geometry": "torus"})
         self.assertEqual(st_422, 422)
         self.assertEqual(err_422["error"], "validation_error")
+
+    # ------------------------------------------------------------------
+    # 7. V3.0 DIRTY LAB REAL-WORLD HARDWARE NOISE STRESS-TEST (<100ms)
+    # ------------------------------------------------------------------
+    def test_09_v3_dirty_lab_stress_tests(self) -> None:
+        # 1) Array CAD Dirty Lab Stress-Test: indep_phase_deg, coupling_strength, multipath_rho
+        st_clean, res_clean, dt_clean = self._post_json(
+            "/api/optimize-array",
+            {
+                "geometry": "disk",
+                "N": 12,
+                "G": 4,
+                "kr": 0.45,
+                "sigma_deg": 20.0,
+                "allow_asymmetric": True,
+                "solver": "cpsat",
+            },
+        )
+        self.assertEqual(st_clean, 200)
+        self.assertLess(dt_clean, 100.0, f"Clean optimize-array took {dt_clean:.1f}ms (>100ms)")
+        self.assertFalse(res_clean["metrics"]["stress_active"])
+        self.assertAlmostEqual(res_clean["metrics"]["gain_db"], res_clean["metrics"]["ideal_gain_db"], places=3)
+
+        st_dirty, res_dirty, dt_dirty = self._post_json(
+            "/api/optimize-array",
+            {
+                "geometry": "disk",
+                "N": 12,
+                "G": 4,
+                "kr": 0.45,
+                "sigma_deg": 20.0,
+                "allow_asymmetric": True,
+                "solver": "cpsat",
+                "indep_phase_deg": 6.0,
+                "coupling_strength": 0.16,
+                "multipath_rho": 0.35,
+            },
+        )
+        self.assertEqual(st_dirty, 200)
+        self.assertLess(dt_dirty, 100.0, f"Dirty Lab optimize-array took {dt_dirty:.1f}ms (>100ms)")
+        md = res_dirty["metrics"]
+        self.assertTrue(md["stress_active"])
+        self.assertGreater(md["ideal_gain_db"], md["gain_db"])
+        self.assertGreater(md["gain_db"], 4.0)
+        self.assertGreater(md["noise_floor_db"], -45.0)
+        self.assertLess(md["noise_floor_db"], -15.0)
+
+        # 2) Clinical HIFU Imperfections: tissue_aberration_deg & breathing_motion_mm
+        st_hifu, res_hifu, dt_hifu = self._post_json(
+            "/api/hifu-simulate",
+            {
+                "N": 24,
+                "G": 4,
+                "sigma_deg": 18.0,
+                "oar_offset_mm": 12.0,
+                "allow_asymmetric": True,
+                "freq_mhz": 1.0,
+                "tissue_aberration_deg": 18.0,
+                "breathing_motion_mm": 2.2,
+            },
+        )
+        self.assertEqual(st_hifu, 200)
+        self.assertLess(dt_hifu, 100.0, f"Dirty Lab hifu-simulate took {dt_hifu:.1f}ms (>100ms)")
+        mh = res_hifu["metrics"]
+        self.assertTrue(mh["stress_active"])
+        self.assertAlmostEqual(mh["tissue_aberration_deg"], 18.0, places=3)
+        self.assertAlmostEqual(mh["breathing_motion_mm"], 2.2, places=3)
+        self.assertGreater(mh["ideal_oar_shielding_gain_db"], mh["oar_shielding_gain_db"])
+        self.assertGreater(mh["oar_shielding_gain_db"], 2.0)
+
+        # 3) Quantum NISQ Imperfections: t1_t2_decay, zz_crosstalk, readout_err
+        st_q_clean, res_q_clean, dt_q_clean = self._post_json(
+            "/api/quantum-simulate",
+            {"N": 6, "G": 2, "mode": "dfs_ramsey", "sigma_deg": 15.0, "allow_asymmetric": True},
+        )
+        self.assertEqual(st_q_clean, 200)
+        self.assertLess(dt_q_clean, 100.0)
+        self.assertFalse(res_q_clean["metrics"]["stress_active"])
+        self.assertAlmostEqual(res_q_clean["metrics"]["ideal_cfi"], res_q_clean["metrics"]["optimal_cfi"], places=3)
+
+        st_q_nisq, res_q_nisq, dt_q_nisq = self._post_json(
+            "/api/quantum-simulate",
+            {
+                "N": 6,
+                "G": 2,
+                "mode": "dfs_ramsey",
+                "sigma_deg": 15.0,
+                "allow_asymmetric": True,
+                "t1_t2_decay": 0.12,
+                "zz_crosstalk": 0.10,
+                "readout_err": 0.03,
+            },
+        )
+        self.assertEqual(st_q_nisq, 200)
+        self.assertLess(dt_q_nisq, 100.0, f"Dirty Lab quantum-simulate took {dt_q_nisq:.1f}ms (>100ms)")
+        mq = res_q_nisq["metrics"]
+        self.assertTrue(mq["stress_active"])
+        self.assertAlmostEqual(mq["ideal_cfi"], 7.947, places=2)
+        self.assertLess(mq["optimal_cfi"], mq["ideal_cfi"])
+        self.assertGreater(mq["optimal_cfi"], mq["balanced_cfi"])
+        self.assertGreater(mq["balanced_cfi"], mq["contiguous_cfi"])
+        self.assertLess(mq["qfi_retention_pct"], 100.0)
+        self.assertGreater(mq["qfi_retention_pct"], 40.0)
 
 
 if __name__ == "__main__":

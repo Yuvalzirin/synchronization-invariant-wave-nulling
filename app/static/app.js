@@ -1,6 +1,6 @@
 /* ==========================================================================
-   TopoNull Studio — Frontend Application Controller, Kinetic UX & API Sync
-   Owned by: ui-shell (Zero external CDN dependencies, WCAG AA accessible)
+   TopoNull Studio v3.0 — 3D Holographic CAD, Dirty Lab Stress-Test & Mobile UX
+   Owned by: ui-shell (Zero external CDN dependencies, WCAG AA & 44px Mobile)
    ========================================================================== */
 (function () {
   'use strict';
@@ -313,7 +313,7 @@
     asym_parity_12_4: {
       id: 'asym_parity_12_4',
       title: '2. N=12, G=4 Asymmetric (4,4,2,2) Parity Break',
-      caption: 'Balanced (3,3,3,3) is parity-locked at Order 0; relaxing to asymmetric (4,4,2,2) shatters the wall by >22 dB!',
+      caption: 'Balanced (3,3,3,3) is parity-locked at Order 0; relaxing to asymmetric (4,4,2,2) shatters the wall by >17.6 dB!',
       tab: 'array',
       geometry: 'ring',
       N: 12,
@@ -381,13 +381,13 @@
   const TOUR_STEPS = [
     {
       presetId: 'ring_12_3',
-      title: '1. Distribution Universality & Live 60 FPS Wavefronts',
-      desc: 'Watch violent quiet-zone leakage on Contiguous Blocks (left) vanish into a calm eye-of-the-storm on TopoNull NEAR wiring (right) — invariant across Gaussian, Bimodal & Laplace jitter (Thm 2.1).',
+      title: '1. Distribution Universality & 3D Live Hologram',
+      desc: 'Watch violent 3D wave spikes on Contiguous Blocks (left) collapse into a calm emerald quiet-zone crater on TopoNull NEAR wiring (right) — invariant across Gaussian, Bimodal & Laplace jitter (Thm 2.1).',
     },
     {
       presetId: 'asym_parity_12_4',
-      title: '2. Shattering the Order-0 Parity Wall (+22.2 dB Gain)',
-      desc: 'On N=12, G=4, every balanced (3,3,3,3) wiring has odd group size 3 and fails dipole nulling. Enabling Asymmetric Parity-Breaking unlocks (4,4,2,2) for >22 dB quiet-zone suppression!',
+      title: '2. Shattering the Order-0 Parity Wall (+21 dB Gain)',
+      desc: 'On N=12, G=4, every balanced (3,3,3,3) wiring has odd group size 3 and fails dipole nulling. Enabling Asymmetric Parity-Breaking unlocks (4,4,2,2) for massive quiet-zone suppression!',
     },
     {
       presetId: 'ring_vs_disk_16_2',
@@ -397,30 +397,60 @@
     {
       presetId: 'hifu_oar_24_4',
       title: '4. Clinical 3D Focused Ultrasound (HIFU) Organ Shielding',
-      desc: '24-transducer hemispherical array ablating a tumor at (0,0,0) under 18° driver clock jitter while steering jitter sidelobes away from a sensitive 4.5 mm Organ-at-Risk.',
+      desc: '24-transducer 3D hemispherical dome ablating a tumor at (0,0,0) under 18° driver clock jitter while steering sidelobes away from a breathing 4.5 mm Organ-at-Risk.',
     },
     {
       presetId: 'ibm_fez_6_2',
-      title: '5. Live 156-Qubit IBM Heron r2 (ibm_fez) Quantum DFS Lock',
-      desc: 'Real QPU data (Job dcmkkje3bgfs73dtje40): Asymmetric (4,2) locks zero geometric centroid ‖c_g‖ = 0 on an N=6 hexagon, boosting Classical Fisher Information to 7.95 (5.95× over Halves).',
+      title: '5. Live 156-Qubit IBM Heron r2 (ibm_fez) 3D Bloch DFS Lock',
+      desc: 'Real QPU data (Job dcmkkje3bgfs73dtje40): Asymmetric (4,2) locks zero geometric centroid ‖c_g‖ = 0 on an N=6 3D Bloch-sphere hexagon, boosting CFI to 7.95 (5.95× over Halves).',
     },
   ];
 
   /* ------------------------------------------------------------------------
+     Dirty Lab Stress-Test Realistic Imperfection Presets
+     ------------------------------------------------------------------------ */
+  const DEFAULT_STRESS_ARRAY = {
+    indep_phase_deg: 6.0,
+    coupling_strength: 0.12,
+    multipath_rho: 0.25,
+    gain_tol: 3.5,
+    pos_tol_mm: 0.4,
+  };
+
+  const DEFAULT_STRESS_HIFU = {
+    tissue_aberration_deg: 16.0,
+    breathing_motion_mm: 2.0,
+  };
+
+  const DEFAULT_STRESS_QUANTUM = {
+    t1_t2_decay: 0.15,
+    zz_crosstalk: 0.08,
+    readout_err: 0.02, // 2.0% SPAM bit-flip rate
+  };
+
+  /* ------------------------------------------------------------------------
      Global Reactive Application State
      ------------------------------------------------------------------------ */
+  const isInitialMobile = typeof window !== 'undefined' && window.innerWidth <= 860;
+
   const state = {
     theme: 'dark',
     activeTab: 'array', // 'array' | 'hifu' | 'quantum' | 'proofs'
-    arrayViewMode: 'live_wave', // Default ON at startup per creative directive!
+    arrayViewMode: '3d_wave', // Default '3d_wave' in v3.0!
     wavePlaying: true,
+    mobileAbMode: {
+      array: 'both',
+      hifu: 'both',
+      quantum: 'both',
+    },
+    mobileControlsCollapsed: false,
 
     presets: Object.assign({}, FALLBACK_PRESETS),
     leanTheorems: FALLBACK_LEAN_THEOREMS.slice(),
     ibmQpu: FALLBACK_IBM_QPU,
     enginesOnline: false,
 
-    // Workbench 1: Array CAD params
+    // Workbench 1: Array CAD params (+ v3.0 Dirty Lab realistic noise)
     arrayParams: {
       geometry: 'ring',
       N: 12,
@@ -433,11 +463,15 @@
       manual_assignment: null,
       gain_tol: 0.0,
       pos_tol_mm: 0.0,
+      indep_phase_deg: 0.0,
+      coupling_strength: 0.0,
+      multipath_rho: 0.0,
       grid_res: 56,
     },
+    savedArrayStress: null,
     arrayData: null,
 
-    // Workbench 2: HIFU params
+    // Workbench 2: HIFU params (+ v3.0 clinical tissue aberration & breathing motion)
     hifuParams: {
       N: 24,
       G: 4,
@@ -445,12 +479,15 @@
       oar_offset_mm: 12.0,
       allow_asymmetric: true,
       freq_mhz: 1.0,
+      tissue_aberration_deg: 0.0,
+      breathing_motion_mm: 0.0,
       grid_res: 56,
       manual_assignment: null,
     },
+    savedHifuStress: null,
     hifuData: null,
 
-    // Workbench 3: Quantum params
+    // Workbench 3: Quantum params (+ v3.0 NISQ T1/T2, ZZ crosstalk, SPAM readout)
     quantumParams: {
       N: 6,
       G: 2,
@@ -459,8 +496,12 @@
       dephasing_p: 0.35,
       lattice_a_over_lambda: 0.08,
       allow_asymmetric: true,
+      t1_t2_decay: 0.0,
+      zz_crosstalk: 0.0,
+      readout_err: 0.0,
       manual_assignment: null,
     },
+    savedQuantumStress: null,
     quantumData: null,
 
     // Workbench 4: Proof filter & BOM target
@@ -469,8 +510,8 @@
     highlightedModule: null,
     bomTarget: 'array',
 
-    // Tour & Auto-Play Demo Reel
-    tourOpen: true,
+    // Tour & Auto-Play Demo Reel (compact on narrow mobile by default for Canvas-First UX)
+    tourOpen: !isInitialMobile,
     tourStepIndex: 0,
     reelActive: false,
     reelStartMs: 0,
@@ -496,6 +537,138 @@
   const $ = (id) => document.getElementById(id);
 
   /* ------------------------------------------------------------------------
+     Dirty Lab Stress-Test State Helpers
+     ------------------------------------------------------------------------ */
+  function isArrayStressActive(p = state.arrayParams) {
+    return (
+      p.indep_phase_deg > 0 ||
+      p.coupling_strength > 0 ||
+      p.multipath_rho > 0 ||
+      p.gain_tol > 0 ||
+      p.pos_tol_mm > 0
+    );
+  }
+
+  function isHifuStressActive(p = state.hifuParams) {
+    return p.tissue_aberration_deg > 0 || p.breathing_motion_mm > 0;
+  }
+
+  function isQuantumStressActive(p = state.quantumParams) {
+    return p.t1_t2_decay > 0 || p.zz_crosstalk > 0 || p.readout_err > 0;
+  }
+
+  function isActiveWorkbenchStressed() {
+    if (state.activeTab === 'hifu') return isHifuStressActive();
+    if (state.activeTab === 'quantum') return isQuantumStressActive();
+    return isArrayStressActive();
+  }
+
+  function updateStressUiIndicators() {
+    const arrOn = isArrayStressActive();
+    const hifuOn = isHifuStressActive();
+    const qOn = isQuantumStressActive();
+    const currentOn = isActiveWorkbenchStressed();
+
+    const setBtn = (id, on) => {
+      const el = $(id);
+      if (el) el.setAttribute('aria-pressed', on ? 'true' : 'false');
+    };
+    setBtn('btn-stress-array', arrOn);
+    setBtn('btn-stress-hifu', hifuOn);
+    setBtn('btn-stress-quantum', qOn);
+    setBtn('btn-mob-stress', currentOn);
+
+    const detArr = $('details-dirty-array');
+    if (detArr) detArr.classList.toggle('is-stress-on', arrOn);
+    const tagArr = $('tag-dirty-array');
+    if (tagArr) tagArr.textContent = arrOn ? '⚡ DIRTY LAB' : 'CLEAN LAB';
+
+    const detHifu = $('details-dirty-hifu');
+    if (detHifu) detHifu.classList.toggle('is-stress-on', hifuOn);
+    const tagHifu = $('tag-dirty-hifu');
+    if (tagHifu) tagHifu.textContent = hifuOn ? '⚡ CLINICAL NOISE' : 'IDEAL TISSUE';
+
+    const detQ = $('details-dirty-quantum');
+    if (detQ) detQ.classList.toggle('is-stress-on', qOn);
+    const tagQ = $('tag-dirty-quantum');
+    if (tagQ) tagQ.textContent = qOn ? '⚡ NISQ NOISE' : 'CLEAN CRYO';
+
+    $('kpi-hero-card')?.classList.toggle('is-stress-active', currentOn);
+    $('mobile-hero-bar')?.classList.toggle('is-stress-active', currentOn);
+  }
+
+  function toggleDirtyLabForTab(targetTab) {
+    stopAutoPlayReel();
+    const tab = targetTab || (['array', 'hifu', 'quantum'].includes(state.activeTab) ? state.activeTab : 'array');
+
+    if (tab === 'hifu') {
+      if (isHifuStressActive()) {
+        state.savedHifuStress = {
+          tissue_aberration_deg: state.hifuParams.tissue_aberration_deg,
+          breathing_motion_mm: state.hifuParams.breathing_motion_mm,
+        };
+        state.hifuParams.tissue_aberration_deg = 0.0;
+        state.hifuParams.breathing_motion_mm = 0.0;
+      } else {
+        const restore = state.savedHifuStress || DEFAULT_STRESS_HIFU;
+        Object.assign(state.hifuParams, restore);
+        const det = $('details-dirty-hifu');
+        if (det) det.open = true;
+      }
+      syncHifuControlsToDom();
+      updateStressUiIndicators();
+      triggerHifuUpdate(true);
+      return;
+    }
+
+    if (tab === 'quantum') {
+      if (isQuantumStressActive()) {
+        state.savedQuantumStress = {
+          t1_t2_decay: state.quantumParams.t1_t2_decay,
+          zz_crosstalk: state.quantumParams.zz_crosstalk,
+          readout_err: state.quantumParams.readout_err,
+        };
+        state.quantumParams.t1_t2_decay = 0.0;
+        state.quantumParams.zz_crosstalk = 0.0;
+        state.quantumParams.readout_err = 0.0;
+      } else {
+        const restore = state.savedQuantumStress || DEFAULT_STRESS_QUANTUM;
+        Object.assign(state.quantumParams, restore);
+        const det = $('details-dirty-quantum');
+        if (det) det.open = true;
+      }
+      syncQuantumControlsToDom();
+      updateStressUiIndicators();
+      triggerQuantumUpdate(true);
+      return;
+    }
+
+    // Default: Array CAD
+    if (isArrayStressActive()) {
+      state.savedArrayStress = {
+        indep_phase_deg: state.arrayParams.indep_phase_deg,
+        coupling_strength: state.arrayParams.coupling_strength,
+        multipath_rho: state.arrayParams.multipath_rho,
+        gain_tol: state.arrayParams.gain_tol,
+        pos_tol_mm: state.arrayParams.pos_tol_mm,
+      };
+      state.arrayParams.indep_phase_deg = 0.0;
+      state.arrayParams.coupling_strength = 0.0;
+      state.arrayParams.multipath_rho = 0.0;
+      state.arrayParams.gain_tol = 0.0;
+      state.arrayParams.pos_tol_mm = 0.0;
+    } else {
+      const restore = state.savedArrayStress || DEFAULT_STRESS_ARRAY;
+      Object.assign(state.arrayParams, restore);
+      const det = $('details-dirty-array');
+      if (det) det.open = true;
+    }
+    syncArrayControlsToDom();
+    updateStressUiIndicators();
+    triggerArrayUpdate(true);
+  }
+
+  /* ------------------------------------------------------------------------
      Kinetic Number Tweening (60 FPS requestAnimationFrame)
      ------------------------------------------------------------------------ */
   function tweenNumber(el, targetVal, formatter, pulseCardEl) {
@@ -509,18 +682,18 @@
       return;
     }
 
-    if (pulseCardEl && Math.abs(targetVal - prevVal) >= 1.0) {
+    if (pulseCardEl && Math.abs(targetVal - prevVal) >= 0.6) {
       pulseCardEl.classList.add('is-pulsing');
       clearTimeout(pulseCardEl._pulseTimer);
       pulseCardEl._pulseTimer = setTimeout(() => pulseCardEl.classList.remove('is-pulsing'), 420);
     }
 
-    const duration = 340;
+    const duration = 320;
     const startTs = performance.now();
 
     function step(now) {
       const t = Math.min(1, (now - startTs) / duration);
-      const eased = 1 - Math.pow(1 - t, 3); // cubic ease-out
+      const eased = 1 - Math.pow(1 - t, 3);
       const curr = prevVal + (targetVal - prevVal) * eased;
       el._numVal = curr;
       el.textContent = formatter(curr);
@@ -535,7 +708,7 @@
   }
 
   /* ------------------------------------------------------------------------
-     Built-In Fast Offline Fallback Evaluators (Zero-Flash Startup)
+     Built-In Fast Offline Fallback Evaluators (+ v3.0 Dirty Lab Imperfections)
      ------------------------------------------------------------------------ */
   function charFactorForDist(sigmaDeg, dist) {
     const s = (sigmaDeg * Math.PI) / 180;
@@ -553,7 +726,6 @@
       const mu = 1 / (1 + 0.5 * s * s);
       return Math.max(1e-6, 1 - mu * mu);
     }
-    // gaussian
     const mu = Math.exp(-0.5 * s * s);
     return Math.max(1e-6, 1 - mu * mu);
   }
@@ -561,7 +733,6 @@
   function j0Approx(x) {
     const ax = Math.abs(x);
     if (ax < 1e-8) return 1.0;
-    // 14-term exact power series for J_0(x) valid across kr <= 10
     let term = 1.0;
     let sum = 1.0;
     const x2 = -0.25 * x * x;
@@ -572,7 +743,21 @@
     return sum;
   }
 
+  function computeSyntheticNoiseFloor(params) {
+    const N = Math.max(4, Number(params.N) || 12);
+    const indepRad = ((Number(params.indep_phase_deg) || 0) * Math.PI) / 180;
+    const indepFloor = indepRad > 0 ? (1 - Math.exp(-indepRad * indepRad)) / N : 0;
+    const coup = Number(params.coupling_strength) || 0;
+    const coupFloor = (0.18 * coup * coup) / Math.sqrt(N);
+    const mp = Number(params.multipath_rho) || 0;
+    const mpFloor = (0.045 * mp * mp) / N;
+    const gainVar = Math.pow((Number(params.gain_tol) || 0) / 100.0, 2) / N;
+    const posVar = Math.pow((Number(params.pos_tol_mm) || 0) * 0.018 * Math.max(0.5, Number(params.kr) || 0.9), 2) / N;
+    return indepFloor + coupFloor + mpFloor + gainVar + posVar;
+  }
+
   function buildFallbackArrayData(params) {
+    const stressActive = isArrayStressActive(params);
     if (window.TopoViz && typeof window.TopoViz.fastPreviewArray === 'function') {
       try {
         const preview = window.TopoViz.fastPreviewArray({
@@ -585,13 +770,54 @@
           allow_asymmetric: params.allow_asymmetric,
           gain_tol: params.gain_tol,
           pos_tol_mm: params.pos_tol_mm,
+          indep_phase_deg: params.indep_phase_deg,
+          coupling_strength: params.coupling_strength,
+          multipath_rho: params.multipath_rho,
           assignment: params.manual_assignment,
           manual_assignment: params.manual_assignment,
         });
         if (preview && preview.metrics && preview.emitters) {
+          // Attach noise parameters & ensure ideal_gain_db exists if sim_canvas hasn't populated it yet
+          preview.indep_phase_deg = params.indep_phase_deg;
+          preview.coupling_strength = params.coupling_strength;
+          preview.multipath_rho = params.multipath_rho;
+          if (stressActive && preview.metrics.ideal_gain_db === undefined) {
+            const cleanPrev = window.TopoViz.fastPreviewArray({
+              geometry: params.geometry,
+              N: params.N,
+              G: params.G,
+              kr: params.kr,
+              sigma_deg: params.sigma_deg,
+              distribution: params.distribution,
+              allow_asymmetric: params.allow_asymmetric,
+              assignment: preview.optimal_assignment,
+              manual_assignment: preview.optimal_assignment,
+            });
+            const cleanGain = Number(cleanPrev?.metrics?.gain_db ?? preview.metrics.gain_db);
+            // If sim_canvas fastPreviewArray hasn't incorporated indep_phase/coupling/multipath yet, blend floor cleanly
+            const extraFloor = computeSyntheticNoiseFloor({
+              N: params.N,
+              kr: params.kr,
+              indep_phase_deg: params.indep_phase_deg,
+              coupling_strength: params.coupling_strength,
+              multipath_rho: params.multipath_rho,
+              gain_tol: 0,
+              pos_tol_mm: 0,
+            });
+            if (extraFloor > 0 && Math.abs(preview.metrics.gain_db - cleanGain) < 0.02) {
+              const eBase = Math.pow(10, preview.metrics.baseline_leakage_db / 10) + extraFloor;
+              const eOpt = Math.pow(10, preview.metrics.optimal_leakage_db / 10) + extraFloor;
+              preview.metrics.baseline_leakage_db = 10 * Math.log10(eBase);
+              preview.metrics.optimal_leakage_db = 10 * Math.log10(eOpt);
+              preview.metrics.gain_db = preview.metrics.baseline_leakage_db - preview.metrics.optimal_leakage_db;
+            }
+            preview.metrics.ideal_gain_db = cleanGain;
+            preview.metrics.stress_active = true;
+            preview.metrics.noise_floor_db = 10 * Math.log10(Math.max(1e-9, computeSyntheticNoiseFloor(params)));
+          }
           return preview;
         }
-      } catch (err) {
+      } catch (_) {
         // Fall through to internal pure-JS backup
       }
     }
@@ -600,19 +826,16 @@
     const G = params.G;
     const kr = params.kr;
     const cf = charFactorForDist(params.sigma_deg, params.distribution);
+    const noiseFloor = computeSyntheticNoiseFloor(params);
 
-    const baseline = [];
-    for (let j = 0; j < N; j++) baseline.push(Math.min(G - 1, Math.floor((j * G) / N)));
-
+    const baseline = Array.from({ length: N }, (_, j) => Math.min(G - 1, Math.floor((j * G) / N)));
     let optimal = [];
     if (Array.isArray(params.manual_assignment) && params.manual_assignment.length === N) {
       optimal = params.manual_assignment.map((g) => ((g % G) + G) % G);
     } else if (params.allow_asymmetric && N === 12 && G === 4) {
-      // Famous (4,4,2,2) parity-wall breaker
       optimal = [0, 0, 1, 1, 2, 3, 0, 0, 1, 1, 2, 3];
     } else {
-      // NEAR adjacent dipole pairing
-      for (let j = 0; j < N; j++) optimal.push(Math.floor(j / 2) % G);
+      optimal = Array.from({ length: N }, (_, j) => Math.floor(j / 2) % G);
     }
 
     const emitters = [];
@@ -633,14 +856,12 @@
       });
     }
 
-    function energyForAssign(assign, krVal) {
+    function cleanEnergy(assign, krVal) {
       let sum = 0;
       for (let i = 0; i < N; i++) {
         for (let k = 0; k < N; k++) {
           if (assign[i] !== assign[k]) continue;
-          const dx = emitters[i].x - emitters[k].x;
-          const dy = emitters[i].y - emitters[k].y;
-          const d = Math.hypot(dx, dy);
+          const d = Math.hypot(emitters[i].x - emitters[k].x, emitters[i].y - emitters[k].y);
           const s = (i % 2 === 0 ? 1 : -1) * (k % 2 === 0 ? 1 : -1);
           sum += s * j0Approx(krVal * d);
         }
@@ -648,15 +869,14 @@
       return Math.max(1e-9, (cf * sum) / (N * N));
     }
 
-    const eBase = energyForAssign(baseline, kr);
-    const eOpt = energyForAssign(optimal, kr);
-    const baseDb = 10 * Math.log10(eBase);
-    const optDb = 10 * Math.log10(eOpt);
+    const eBaseClean = cleanEnergy(baseline, kr);
+    const eOptClean = cleanEnergy(optimal, kr);
+    const idealGainDb = 10 * Math.log10(eBaseClean) - 10 * Math.log10(eOptClean);
 
-    // Check order-0 cancellation (net dipole sign sum per group)
+    const baseDb = 10 * Math.log10(eBaseClean + noiseFloor);
+    const optDb = 10 * Math.log10(eOptClean + noiseFloor);
     const signSums = new Array(G).fill(0);
     for (let j = 0; j < N; j++) signSums[optimal[j]] += emitters[j].sign;
-    const order0Zero = signSums.every((s) => s === 0);
 
     const krValues = [];
     const cOpt = [];
@@ -668,10 +888,10 @@
     for (let idx = 0; idx <= 40; idx++) {
       const kv = 0.05 + (4.45 * idx) / 40;
       krValues.push(Number(kv.toFixed(3)));
-      cOpt.push(10 * Math.log10(energyForAssign(optimal, kv)));
-      cNear.push(10 * Math.log10(energyForAssign(nearAssign, kv)));
-      cNext.push(10 * Math.log10(energyForAssign(nextAssign, kv)));
-      cBase.push(10 * Math.log10(energyForAssign(baseline, kv)));
+      cOpt.push(10 * Math.log10(cleanEnergy(optimal, kv) + noiseFloor));
+      cNear.push(10 * Math.log10(cleanEnergy(nearAssign, kv) + noiseFloor));
+      cNext.push(10 * Math.log10(cleanEnergy(nextAssign, kv) + noiseFloor));
+      cBase.push(10 * Math.log10(cleanEnergy(baseline, kv) + noiseFloor));
     }
 
     const res = 40;
@@ -680,9 +900,9 @@
     for (let r = 0; r < res; r++) {
       const rowB = [];
       const rowO = [];
-      const py = -1.2 + (2.4 * r) / (res - 1);
+      const py = -1.35 + (2.7 * r) / (res - 1);
       for (let c = 0; c < res; c++) {
-        const px = -1.2 + (2.4 * c) / (res - 1);
+        const px = -1.35 + (2.7 * c) / (res - 1);
         const rad = Math.hypot(px, py);
         rowB.push(Math.max(-45, Math.min(0, baseDb + 6 * rad)));
         rowO.push(Math.max(-45, Math.min(0, optDb + 18 * rad * rad)));
@@ -698,25 +918,31 @@
       sigma_deg: params.sigma_deg,
       distribution: params.distribution,
       geometry: params.geometry,
+      indep_phase_deg: params.indep_phase_deg,
+      coupling_strength: params.coupling_strength,
+      multipath_rho: params.multipath_rho,
       emitters,
       baseline_assignment: baseline,
       optimal_assignment: optimal,
       group_sizes: groupSizes,
-      cancellation_order: order0Zero ? 2 : 0,
+      cancellation_order: signSums.every((s) => s === 0) ? 2 : 0,
       metrics: {
         baseline_leakage_db: baseDb,
         optimal_leakage_db: optDb,
         gain_db: baseDb - optDb,
+        ideal_gain_db: idealGainDb,
+        noise_floor_db: 10 * Math.log10(Math.max(1e-9, noiseFloor)),
+        stress_active: stressActive,
         quiet_zone_mean_baseline_db: baseDb,
         quiet_zone_mean_optimal_db: optDb,
         tolerance_gain_db: baseDb - optDb,
-        solve_time_ms: 2.1,
+        solve_time_ms: 2.2,
         solver_used: params.manual_assignment ? 'manual' : 'fast-preview',
         char_factor: cf,
       },
       field_grid: {
         res,
-        extent: 1.25,
+        extent: 1.35,
         qz_radius_norm: Math.min(0.85, kr / 3.2),
         baseline_db: baseGrid,
         optimal_db: optGrid,
@@ -729,7 +955,7 @@
           'NEXT / Alt': cNext,
           'Contiguous Blocks': cBase,
         },
-        crossovers: [{ kr: 1.1892, label: 'kr* = 1.189' }],
+        crossovers: [{ kr: 1.1892, label: 'kr* = 1.19' }],
         ring_ceiling_kr: 2.4048,
         disk_asymptotic_kr: N / (2 * G),
       },
@@ -741,11 +967,15 @@
     const G = params.G;
     const oarX = params.oar_offset_mm;
     const cf = charFactorForDist(params.sigma_deg, 'gaussian');
+    const aberrDeg = Number(params.tissue_aberration_deg) || 0;
+    const breathMm = Number(params.breathing_motion_mm) || 0;
+    const stressActive = aberrDeg > 0 || breathMm > 0;
 
     const baseline = Array.from({ length: N }, (_, j) => Math.min(G - 1, Math.floor((j * G) / N)));
-    const optimal = Array.isArray(params.manual_assignment) && params.manual_assignment.length === N
-      ? params.manual_assignment.slice()
-      : Array.from({ length: N }, (_, j) => Math.floor(j / 2) % G);
+    const optimal =
+      Array.isArray(params.manual_assignment) && params.manual_assignment.length === N
+        ? params.manual_assignment.slice()
+        : Array.from({ length: N }, (_, j) => Math.floor(j / 2) % G);
 
     const groupSizes = new Array(G).fill(0);
     const emitters = [];
@@ -763,8 +993,14 @@
       });
     }
 
-    const baseOarDb = -11.5 - 0.25 * (oarX - 8) + 4 * cf;
-    const optOarDb = baseOarDb - (params.allow_asymmetric ? 15.2 : 11.4);
+    const cleanBaseOarDb = -21.5 - 0.2 * (oarX - 8) + 4 * cf;
+    const idealGain = params.allow_asymmetric ? 8.2 : 6.4;
+    const cleanOptOarDb = cleanBaseOarDb - idealGain;
+
+    const aberrPenalty = 0.09 * aberrDeg + 0.65 * breathMm;
+    const baseOarDb = cleanBaseOarDb + 0.35 * aberrPenalty;
+    const optOarDb = Math.min(baseOarDb - 2.0, cleanOptOarDb + aberrPenalty);
+
     const res = 48;
     const extent = 30.0;
     const baseGrid = [];
@@ -778,8 +1014,8 @@
         const rTumor = Math.hypot(x, y);
         const rOar = Math.hypot(x - oarX, y);
         const focalPeak = -Math.min(34, 0.36 * rTumor * rTumor);
-        const scatterBase = baseOarDb * 0 + (baseOarDb + 3.5 * Math.exp(-(rOar * rOar) / 36));
-        const scatterOpt = optOarDb - 5 * Math.exp(-(rOar * rOar) / 24);
+        const scatterBase = baseOarDb + 3.5 * Math.exp(-(rOar * rOar) / 36);
+        const scatterOpt = optOarDb - 4.5 * Math.exp(-(rOar * rOar) / 24);
         bRow.push(10 * Math.log10(Math.pow(10, focalPeak / 10) + Math.pow(10, scatterBase / 10)));
         oRow.push(10 * Math.log10(Math.pow(10, focalPeak / 10) + Math.pow(10, scatterOpt / 10)));
       }
@@ -792,15 +1028,21 @@
       G,
       sigma_deg: params.sigma_deg,
       freq_mhz: params.freq_mhz,
+      tissue_aberration_deg: aberrDeg,
+      breathing_motion_mm: breathMm,
       emitters,
       baseline_assignment: baseline,
       optimal_assignment: optimal,
       group_sizes: groupSizes,
       metrics: {
-        tumor_peak_db: 0.0,
+        tumor_peak_db: -0.02 * aberrDeg,
         baseline_oar_db: baseOarDb,
         optimal_oar_db: optOarDb,
         oar_shielding_gain_db: baseOarDb - optOarDb,
+        ideal_oar_shielding_gain_db: idealGain,
+        tissue_aberration_deg: aberrDeg,
+        breathing_motion_mm: breathMm,
+        stress_active: stressActive,
         tumor_to_oar_contrast_db: -optOarDb,
         thermal_safety_status: optOarDb <= -22.0 ? 'SAFE' : 'CAUTION',
         solve_time_ms: 8.4,
@@ -821,12 +1063,15 @@
     const N = params.N;
     const G = params.G;
     const mode = params.mode;
+    const t1t2 = Number(params.t1_t2_decay) || 0;
+    const zz = Number(params.zz_crosstalk) || 0;
+    const ro = Number(params.readout_err) || 0;
+    const stressActive = t1t2 > 0 || zz > 0 || ro > 0;
 
     let optimal = [];
     if (Array.isArray(params.manual_assignment) && params.manual_assignment.length === N) {
       optimal = params.manual_assignment.map((g) => ((g % G) + G) % G);
     } else if (N === 6 && G === 2 && params.allow_asymmetric) {
-      // Zero-centroid asymmetric (4,2) hexagon pairing: opposite pairs {0,3}->{1}, {1,2,4,5}->{0}
       optimal = [1, 0, 0, 1, 0, 0];
     } else {
       optimal = Array.from({ length: N }, (_, j) => Math.floor(j / 2) % G);
@@ -874,55 +1119,64 @@
     const qpuRecord = state.ibmQpu[`N_${N}`] || null;
     const phases = Array.from({ length: 25 }, (_, i) => Number(((Math.PI * i) / 24).toFixed(3)));
 
-    let optCfi = dfsLocked ? N * 1.32 : N * 0.95;
+    let idealCfi = dfsLocked ? N * 1.32 : N * 0.95;
     let balCfi = N * 1.07;
     let contCfi = Math.max(1.1, N * 0.23);
     if (N === 6 && G === 2) {
-      optCfi = params.allow_asymmetric && dfsLocked ? 7.95 : 6.44;
+      idealCfi = params.allow_asymmetric && dfsLocked ? 7.95 : 6.44;
       balCfi = 6.44;
       contCfi = 1.34;
     } else if (N === 8 && G === 2) {
-      optCfi = dfsLocked ? 14.09 : 8.20;
+      idealCfi = dfsLocked ? 14.09 : 8.20;
       balCfi = 14.09;
       contCfi = 1.83;
     } else if (N === 4 && G === 2) {
-      optCfi = 5.62;
+      idealCfi = 5.62;
       balCfi = 5.62;
       contCfi = 3.05;
     }
+
+    // Realistic NISQ damping factor: T1/T2 + ZZ crosstalk + SPAM readout (1 - 2*ro)^N
+    const visFactor = Math.max(0.08, (1 - t1t2) * Math.exp(-1.4 * zz) * Math.pow(Math.max(0.1, 1 - 2 * ro), N));
+    const cfiScale = visFactor * visFactor;
+    const optCfi = idealCfi * cfiScale;
+    const dampedBalCfi = balCfi * cfiScale;
+    const dampedContCfi = contCfi * cfiScale;
 
     let chart = null;
     if (mode === 'qfi_centroid') {
       const pVals = Array.from({ length: 21 }, (_, i) => Number((0.05 * i).toFixed(2)));
       const sumCsq = centroids.reduce((acc, c) => acc + c.norm * c.norm * G * G, 0);
+      const qfiCeil = 100.0 * (1 - 0.85 * t1t2) * Math.exp(-zz);
       chart = {
         x_label: 'Block Dephasing Probability p',
         y_label: 'Quantum Fisher Information Retention (%)',
         x_values: pVals,
         series: {
-          'TopoNull Optimal': pVals.map((p) => (dfsLocked ? 100.0 : Math.max(18, 100 - 52 * p * sumCsq))),
-          'Balanced Baseline': pVals.map((p) => (N % (2 * G) === 0 ? 100.0 : Math.max(35, 100 - 38 * p))),
-          'Contiguous Halves': pVals.map((p) => Math.max(12, 100 - 78 * p)),
+          'TopoNull Optimal': pVals.map((p) => (dfsLocked ? qfiCeil : Math.max(12, qfiCeil - 52 * p * sumCsq))),
+          'Balanced Baseline': pVals.map((p) => (N % (2 * G) === 0 ? qfiCeil : Math.max(24, qfiCeil - 38 * p))),
+          'Contiguous Halves': pVals.map((p) => Math.max(8, qfiCeil - 78 * p)),
         },
         ibm_qpu_overlay: null,
       };
     } else if (mode === 'subradiant_qed') {
       const aVals = Array.from({ length: 25 }, (_, i) => Number((0.05 + 0.009 * i).toFixed(3)));
+      const dampQED = Math.max(0.2, 1 - 1.2 * t1t2 - 0.9 * zz);
       chart = {
         x_label: 'Atomic Ring Spacing a / λ',
         y_label: 'Subradiant Lifetime Enhancement (τ / τ₀)',
         x_values: aVals,
         series: {
-          'TopoNull Optimal': aVals.map((a) => 9.8 * Math.pow(0.08 / a, 2.7) * (dfsLocked ? 1.15 : 0.75)),
-          'Balanced Baseline': aVals.map((a) => 9.5 * Math.pow(0.08 / a, 2.45)),
-          'Contiguous Halves': aVals.map((a) => 4.9 * Math.pow(0.08 / a, 1.4)),
+          'TopoNull Optimal': aVals.map((a) => dampQED * 9.8 * Math.pow(0.08 / a, 2.7) * (dfsLocked ? 1.15 : 0.75)),
+          'Balanced Baseline': aVals.map((a) => dampQED * 9.5 * Math.pow(0.08 / a, 2.45)),
+          'Contiguous Halves': aVals.map((a) => dampQED * 4.9 * Math.pow(0.08 / a, 1.4)),
         },
         ibm_qpu_overlay: null,
       };
     } else {
-      const visOpt = dfsLocked ? 0.82 : 0.66;
-      const visBal = 0.73;
-      const visHalves = 0.33;
+      const visOpt = (dfsLocked ? 0.82 : 0.66) * visFactor;
+      const visBal = 0.73 * visFactor;
+      const visHalves = 0.33 * visFactor;
       chart = {
         x_label: 'Interrogation Phase φ (rad)',
         y_label: 'Ramsey Parity ⟨Π(φ)⟩',
@@ -940,19 +1194,25 @@
       N,
       G,
       mode,
+      sigma_deg: params.sigma_deg,
+      t1_t2_decay: t1t2,
+      zz_crosstalk: zz,
+      readout_err: ro,
       qubits,
       optimal_assignment: optimal,
       group_sizes: groupSizes,
       centroids,
       dfs_locked: dfsLocked,
       metrics: {
-        qfi_retention_pct: dfsLocked ? 100.0 : Math.max(24.0, 100.0 - 110.0 * maxNorm),
+        qfi_retention_pct: (dfsLocked ? 100.0 : Math.max(24.0, 100.0 - 110.0 * maxNorm)) * (1 - 0.85 * t1t2),
         optimal_cfi: optCfi,
-        balanced_cfi: balCfi,
-        contiguous_cfi: contCfi,
+        ideal_cfi: idealCfi,
+        stress_active: stressActive,
+        balanced_cfi: dampedBalCfi,
+        contiguous_cfi: dampedContCfi,
         sql_cfi: N * 0.5,
-        subradiant_1p_tau: params.lattice_a_over_lambda <= 0.085 ? 836.8 : 112.4,
-        subradiant_2p_tau: params.lattice_a_over_lambda <= 0.1529 ? 10.06 : 2.95,
+        subradiant_1p_tau: (params.lattice_a_over_lambda <= 0.085 ? 836.8 : 112.4) * Math.max(0.2, 1 - t1t2),
+        subradiant_2p_tau: (params.lattice_a_over_lambda <= 0.1529 ? 10.06 : 2.95) * Math.max(0.2, 1 - t1t2),
         baseline_1p_tau: 18.17,
       },
       chart,
@@ -977,16 +1237,17 @@
     const W = rect.width;
     const H = rect.height;
     const isLight = state.theme === 'light';
+    const isCompact = W < 480;
 
     ctx.clearRect(0, 0, W, H);
     ctx.fillStyle = isLight ? '#f8fafc' : '#101828';
     ctx.fillRect(0, 0, W, H);
 
-    const padL = 178;
-    const padR = 88;
+    const padL = isCompact ? 118 : 176;
+    const padR = isCompact ? 64 : 86;
     const padT = 24;
-    const padB = 30;
-    const plotW = Math.max(80, W - padL - padR);
+    const padB = 28;
+    const plotW = Math.max(60, W - padL - padR);
     const plotH = Math.max(60, H - padT - padB);
 
     const minDb = -40;
@@ -996,10 +1257,9 @@
       return padL + ((clamped - minDb) / (maxDb - minDb)) * plotW;
     };
 
-    // Gridlines
     ctx.strokeStyle = isLight ? '#cbd5e1' : '#1e2d47';
     ctx.lineWidth = 1;
-    ctx.font = '600 11px "JetBrains Mono", "SF Mono", monospace';
+    ctx.font = `600 ${isCompact ? '10px' : '11px'} "JetBrains Mono", "SF Mono", monospace`;
     ctx.fillStyle = isLight ? '#475569' : '#9fb0c7';
     ctx.textAlign = 'center';
 
@@ -1009,10 +1269,9 @@
       ctx.moveTo(gx, padT - 4);
       ctx.lineTo(gx, padT + plotH);
       ctx.stroke();
-      ctx.fillText(`${db} dB`, gx, padT + plotH + 17);
+      ctx.fillText(`${db}`, gx, padT + plotH + 16);
     }
 
-    // Clinical Thermal Safety Threshold at -20 dB
     const safeX = xForDb(-20);
     ctx.save();
     ctx.setLineDash([5, 4]);
@@ -1024,23 +1283,23 @@
     ctx.stroke();
     ctx.fillStyle = isLight ? '#047857' : '#3df59e';
     ctx.textAlign = 'left';
-    ctx.fillText('OAR Thermal Safety (−20 dB)', safeX + 6, padT + 8);
+    ctx.fillText(isCompact ? 'Safe −20dB' : 'OAR Thermal Safety (−20 dB)', safeX + 5, padT + 7);
     ctx.restore();
 
     const m = hifuData.metrics;
     const bars = [
       {
-        label: 'Tumor Focus Peak',
+        label: isCompact ? 'Tumor Focus' : 'Tumor Focus Peak',
         val: Number.isFinite(m.tumor_peak_db) ? m.tumor_peak_db : 0.0,
         color: '#00e5ff',
       },
       {
-        label: 'Baseline OAR Exposure',
+        label: isCompact ? 'Standard OAR' : 'Baseline OAR Exposure',
         val: Number.isFinite(m.baseline_oar_db) ? m.baseline_oar_db : -13.5,
         color: '#ff4081',
       },
       {
-        label: 'TopoNull Shielded OAR',
+        label: isCompact ? 'TopoNull OAR' : 'TopoNull Shielded OAR',
         val: Number.isFinite(m.optimal_oar_db) ? m.optimal_oar_db : -28.4,
         color: '#00e676',
       },
@@ -1049,32 +1308,29 @@
     const rowH = plotH / bars.length;
     bars.forEach((b, idx) => {
       const cy = padT + idx * rowH + rowH * 0.5 + 4;
-      const barH = Math.min(22, rowH * 0.52);
+      const barH = Math.min(20, rowH * 0.52);
       const bx = xForDb(b.val);
 
       ctx.fillStyle = isLight ? '#0f172a' : '#e2e8f0';
-      ctx.font = '600 12px -apple-system, BlinkMacSystemFont, system-ui, sans-serif';
+      ctx.font = `600 ${isCompact ? '11px' : '12px'} -apple-system, BlinkMacSystemFont, system-ui, sans-serif`;
       ctx.textAlign = 'right';
-      ctx.fillText(b.label, padL - 12, cy + 4);
+      ctx.fillText(b.label, padL - 8, cy + 4);
 
-      // Track
       ctx.fillStyle = isLight ? '#e2e8f0' : '#17233a';
       ctx.beginPath();
       ctx.roundRect(padL, cy - barH / 2, plotW, barH, 5);
       ctx.fill();
 
-      // Active fill from -40 dB
       const fillW = Math.max(6, bx - padL);
       ctx.fillStyle = b.color;
       ctx.beginPath();
       ctx.roundRect(padL, cy - barH / 2, fillW, barH, 5);
       ctx.fill();
 
-      // Numeric readout
       ctx.fillStyle = isLight ? '#0f172a' : '#f1f5f9';
-      ctx.font = '700 11.5px "JetBrains Mono", monospace';
+      ctx.font = `700 ${isCompact ? '10.5px' : '11.5px'} "JetBrains Mono", monospace`;
       ctx.textAlign = 'left';
-      ctx.fillText(`${b.val.toFixed(1)} dB`, padL + plotW + 10, cy + 4);
+      ctx.fillText(`${b.val.toFixed(1)} dB`, padL + plotW + 6, cy + 4);
     });
   }
 
@@ -1117,7 +1373,6 @@
       };
     }
 
-    // Array CAD
     const p = state.arrayParams;
     if (p.geometry === 'cube' || p.geometry === 'q4') {
       return {
@@ -1159,12 +1414,12 @@
       line: 'L84',
       name: 'order_invariance',
       summary:
-        'Theorem 2.1: For any i.i.d. clock error law (|μ| < 1) and channel jitter (|ν| > 0), optimal topology P* and all Bessel crossovers kr* are strictly distribution-invariant.',
+        'Theorem 2.1: For any i.i.d. clock error law (|μ| < 1) and independent per-channel jitter (|ν| > 0), optimal topology P* and all crossovers kr* are strictly invariant.',
     };
   }
 
   /* ------------------------------------------------------------------------
-     Right Rail Updates: KPIs, Interactive Pinout Pills & Lean 4 Certificate
+     Right Rail & Mobile Hero Bar Telemetry Updates
      ------------------------------------------------------------------------ */
   function renderPinoutMatrix(items, G, kindPrefix) {
     const grid = $('pinout-pills-grid');
@@ -1240,24 +1495,44 @@
     state.highlightedModule = cert.shortModule;
   }
 
+  function updateMobileHeroBar(label, numericVal, formatter, subText) {
+    $('mob-kpi-label').textContent = label;
+    tweenNumber($('mob-kpi-value'), numericVal, formatter, $('mobile-hero-bar'));
+    $('mob-kpi-sub').textContent = subText;
+  }
+
   function updateRightRailForArray(data) {
     if (!data || !data.metrics) return;
     const m = data.metrics;
     const heroCard = $('kpi-hero-card');
+    const stressed = Boolean(m.stress_active || isArrayStressActive());
+    const netGain = Number(m.gain_db ?? 0);
+    const idealGain = Number.isFinite(Number(m.ideal_gain_db)) ? Number(m.ideal_gain_db) : netGain;
 
-    $('kpi-gain-label').textContent = 'Net Topology Gain';
-    $('kpi-gain-badge').textContent = data.N === 12 && data.G === 4 && state.arrayParams.allow_asymmetric
-      ? 'PARITY BREAK'
-      : 'ZERO HARDWARE';
-    tweenNumber(
-      $('kpi-gain-value'),
-      Number(m.gain_db ?? 0),
-      (v) => `${v >= 0 ? '+' : ''}${v.toFixed(2)} dB`,
-      heroCard
-    );
-    $('kpi-gain-sub').textContent = `Dist: ${String(data.distribution || 'gaussian').toUpperCase()} (1−|μ|² = ${Number(
-      m.char_factor ?? 0
-    ).toFixed(3)})`;
+    updateStressUiIndicators();
+
+    $('kpi-gain-label').textContent = stressed ? 'Net Gain (Dirty Lab)' : 'Net Topology Gain';
+    const gainBadge = $('kpi-gain-badge');
+    gainBadge.classList.toggle('is-amber', stressed);
+    gainBadge.textContent = stressed
+      ? '⚡ STRESS ACTIVE'
+      : data.N === 12 && data.G === 4 && state.arrayParams.allow_asymmetric
+        ? 'PARITY BREAK'
+        : 'ZERO HARDWARE';
+
+    const fmtGain = (v) => `${v >= 0 ? '+' : ''}${v.toFixed(2)} dB`;
+    tweenNumber($('kpi-gain-value'), netGain, fmtGain, heroCard);
+
+    if (stressed) {
+      const floorStr = Number.isFinite(Number(m.noise_floor_db))
+        ? ` • Floor ${Number(m.noise_floor_db).toFixed(1)} dB`
+        : '';
+      $('kpi-gain-sub').textContent = `Clean Ideal Ref: ${fmtGain(idealGain)}${floorStr}`;
+    } else {
+      $('kpi-gain-sub').textContent = `Dist: ${String(data.distribution || 'gaussian').toUpperCase()} (1−|μ|² = ${Number(
+        m.char_factor ?? 0
+      ).toFixed(3)})`;
+    }
 
     $('kpi-opt-label').textContent = 'TopoNull Quiet-Zone';
     tweenNumber($('kpi-opt-value'), Number(m.optimal_leakage_db ?? -30), (v) => `${v.toFixed(1)} dB`);
@@ -1283,16 +1558,23 @@
     };
     $('kpi-solver-name').textContent = solverMap[m.solver_used] || String(m.solver_used || 'OR-Tools CP-SAT');
 
-    // Stage badges
     $('badge-baseline-db').textContent = `${Number(m.baseline_leakage_db ?? -12).toFixed(1)} dB`;
     $('badge-optimal-db').textContent = `${Number(m.optimal_leakage_db ?? -32).toFixed(1)} dB`;
     $('tag-active-kr').textContent = `kr = ${Number(data.kr ?? state.arrayParams.kr).toFixed(2)}`;
     if (data.crossover_curve) {
       const ceil = Number(data.crossover_curve.ring_ceiling_kr ?? 2.4048).toFixed(4);
-      $('tag-ceiling-kr').textContent = data.geometry === 'disk'
-        ? `Disk Law kr* ≈ ${Number(data.crossover_curve.disk_asymptotic_kr ?? data.N / (2 * data.G)).toFixed(2)}`
-        : `Ring j₀,₁ = ${ceil}`;
+      $('tag-ceiling-kr').textContent =
+        data.geometry === 'disk'
+          ? `Disk Law kr* ≈ ${Number(data.crossover_curve.disk_asymptotic_kr ?? data.N / (2 * data.G)).toFixed(2)}`
+          : `Ring j₀,₁ = ${ceil}`;
     }
+
+    updateMobileHeroBar(
+      stressed ? 'Net Gain (Dirty Lab)' : '3D Array Gain',
+      netGain,
+      fmtGain,
+      stressed ? `Ideal Ref: ${fmtGain(idealGain)}` : `Ord ${ord} • (${gs.join(',')})`
+    );
 
     renderPinoutMatrix(data.emitters || [], data.G, 'E');
     updateCertificateCard();
@@ -1302,16 +1584,24 @@
     if (!data || !data.metrics) return;
     const m = data.metrics;
     const heroCard = $('kpi-hero-card');
+    const stressed = Boolean(m.stress_active || isHifuStressActive());
+    const netGain = Number(m.oar_shielding_gain_db ?? 0);
+    const idealGain = Number.isFinite(Number(m.ideal_oar_shielding_gain_db))
+      ? Number(m.ideal_oar_shielding_gain_db)
+      : netGain;
 
-    $('kpi-gain-label').textContent = 'OAR Shielding Gain';
-    $('kpi-gain-badge').textContent = m.thermal_safety_status || 'SAFE';
-    tweenNumber(
-      $('kpi-gain-value'),
-      Number(m.oar_shielding_gain_db ?? 0),
-      (v) => `${v >= 0 ? '+' : ''}${v.toFixed(1)} dB`,
-      heroCard
-    );
-    $('kpi-gain-sub').textContent = `Organ-at-Risk acoustic sidelobe reduction`;
+    updateStressUiIndicators();
+
+    $('kpi-gain-label').textContent = stressed ? 'OAR Gain (Aberr+Motion)' : 'OAR Shielding Gain';
+    const gainBadge = $('kpi-gain-badge');
+    gainBadge.classList.toggle('is-amber', stressed);
+    gainBadge.textContent = stressed ? '⚡ CLINICAL STRESS' : m.thermal_safety_status || 'SAFE';
+
+    const fmtGain = (v) => `${v >= 0 ? '+' : ''}${v.toFixed(1)} dB`;
+    tweenNumber($('kpi-gain-value'), netGain, fmtGain, heroCard);
+    $('kpi-gain-sub').textContent = stressed
+      ? `Clean Ideal Ref: ${fmtGain(idealGain)} • ±${state.hifuParams.breathing_motion_mm.toFixed(1)} mm`
+      : 'Organ-at-Risk acoustic sidelobe reduction';
 
     $('kpi-opt-label').textContent = 'Protected OAR Dose';
     tweenNumber($('kpi-opt-value'), Number(m.optimal_oar_db ?? -28), (v) => `${v.toFixed(1)} dB`);
@@ -1339,6 +1629,13 @@
     safetyPill.textContent = isSafe ? 'THERMAL OAR SAFE' : 'OAR CAUTION';
     safetyPill.classList.toggle('is-exposed', !isSafe);
 
+    updateMobileHeroBar(
+      stressed ? 'HIFU Shield (Stress)' : '3D HIFU OAR Gain',
+      netGain,
+      fmtGain,
+      stressed ? `Ideal Ref: ${fmtGain(idealGain)}` : `${m.thermal_safety_status || 'SAFE'} • ${Number(m.optimal_oar_db ?? -28).toFixed(1)} dB`
+    );
+
     renderPinoutMatrix(data.emitters || [], data.G, 'T');
     updateCertificateCard();
   }
@@ -1348,11 +1645,16 @@
     const m = data.metrics;
     const mode = data.mode;
     const heroCard = $('kpi-hero-card');
+    const stressed = Boolean(m.stress_active || isQuantumStressActive());
+    const gainBadge = $('kpi-gain-badge');
+    gainBadge.classList.toggle('is-amber', stressed);
+
+    updateStressUiIndicators();
 
     if (mode === 'subradiant_qed') {
       const ratio = Number(m.subradiant_1p_tau ?? 836.8) / Math.max(0.1, Number(m.baseline_1p_tau ?? 18.17));
-      $('kpi-gain-label').textContent = '1-Photon Subradiant τ';
-      $('kpi-gain-badge').textContent = `${ratio.toFixed(1)}× GAIN`;
+      $('kpi-gain-label').textContent = stressed ? '1p Lifetime (NISQ)' : '1-Photon Subradiant τ';
+      gainBadge.textContent = stressed ? '⚡ NISQ STRESS' : `${ratio.toFixed(1)}× GAIN`;
       tweenNumber($('kpi-gain-value'), Number(m.subradiant_1p_tau ?? 836.8), (v) => `${v.toFixed(1)} τ₀`, heroCard);
       $('kpi-gain-sub').textContent = `vs ${Number(m.baseline_1p_tau ?? 18.2).toFixed(1)} τ₀ contiguous halves`;
 
@@ -1363,11 +1665,20 @@
       $('quantum-chart-title').textContent = '3D Maxwell Vector-QED Subradiant Lifetimes';
       $('quantum-chart-sub').textContent = 'Non-Hermitian H_eff^(2) = Ω^(2) − iΓ^(2)/2 • NEXT → SECTORS crossover at a/λ = 0.1529';
       $('badge-quantum-metric').textContent = `${Number(m.subradiant_1p_tau ?? 836.8).toFixed(1)} τ₀`;
+
+      updateMobileHeroBar(
+        '3D Vector-QED τ',
+        Number(m.subradiant_1p_tau ?? 836.8),
+        (v) => `${v.toFixed(1)} τ₀`,
+        `${ratio.toFixed(1)}× vs Halves`
+      );
     } else if (mode === 'qfi_centroid') {
-      $('kpi-gain-label').textContent = 'QFI Retention';
-      $('kpi-gain-badge').textContent = data.dfs_locked ? '100% EXACT' : 'PARTIAL LOSS';
+      $('kpi-gain-label').textContent = stressed ? 'QFI Retention (Noisy)' : 'QFI Retention';
+      gainBadge.textContent = stressed ? '⚡ NISQ STRESS' : data.dfs_locked ? '100% EXACT' : 'PARTIAL LOSS';
       tweenNumber($('kpi-gain-value'), Number(m.qfi_retention_pct ?? 100), (v) => `${v.toFixed(1)}%`, heroCard);
-      $('kpi-gain-sub').textContent = 'Braunstein–Caves Quantum Fisher Information';
+      $('kpi-gain-sub').textContent = stressed
+        ? `Clean DFS Ideal: 100.0% • T1/T2=${state.quantumParams.t1_t2_decay.toFixed(2)}`
+        : 'Braunstein–Caves Quantum Fisher Information';
 
       $('kpi-opt-label').textContent = 'Measurable CFI';
       tweenNumber($('kpi-opt-value'), Number(m.optimal_cfi ?? 7.95), (v) => `CFI ${v.toFixed(2)}`);
@@ -1376,14 +1687,23 @@
       $('quantum-chart-title').textContent = 'Quantum Fisher Information vs. Block Dephasing';
       $('quantum-chart-sub').textContent = 'Zero-centroid c_g = 0 eliminates quadratic inter-support QFI loss identically';
       $('badge-quantum-metric').textContent = `QFI ${Number(m.qfi_retention_pct ?? 100).toFixed(1)}%`;
+
+      updateMobileHeroBar(
+        'QFI Retention',
+        Number(m.qfi_retention_pct ?? 100),
+        (v) => `${v.toFixed(1)}%`,
+        data.dfs_locked ? 'DFS Locked ‖c_g‖=0' : 'Centroid Leakage'
+      );
     } else {
-      const mult = Number(m.optimal_cfi ?? 7.95) / Math.max(0.1, Number(m.contiguous_cfi ?? 1.34));
-      $('kpi-gain-label').textContent = 'Ramsey Parity CFI';
-      $('kpi-gain-badge').textContent = `${mult.toFixed(2)}× VS HALVES`;
-      tweenNumber($('kpi-gain-value'), Number(m.optimal_cfi ?? 7.95), (v) => `${v.toFixed(2)} CFI`, heroCard);
-      $('kpi-gain-sub').textContent = `Balanced: ${Number(m.balanced_cfi ?? 6.44).toFixed(2)} • SQL: ${Number(
-        m.sql_cfi ?? data.N * 0.5
-      ).toFixed(1)}`;
+      const optCfi = Number(m.optimal_cfi ?? 7.95);
+      const idealCfi = Number.isFinite(Number(m.ideal_cfi)) ? Number(m.ideal_cfi) : optCfi;
+      const mult = optCfi / Math.max(0.05, Number(m.contiguous_cfi ?? 1.34));
+      $('kpi-gain-label').textContent = stressed ? 'Ramsey CFI (NISQ)' : 'Ramsey Parity CFI';
+      gainBadge.textContent = stressed ? '⚡ NISQ STRESS' : `${mult.toFixed(2)}× VS HALVES`;
+      tweenNumber($('kpi-gain-value'), optCfi, (v) => `${v.toFixed(2)} CFI`, heroCard);
+      $('kpi-gain-sub').textContent = stressed
+        ? `Clean Ideal Ref: ${idealCfi.toFixed(2)} CFI • ${mult.toFixed(2)}× vs Halves`
+        : `Balanced: ${Number(m.balanced_cfi ?? 6.44).toFixed(2)} • SQL: ${Number(m.sql_cfi ?? data.N * 0.5).toFixed(1)}`;
 
       $('kpi-opt-label').textContent = 'QFI Retention';
       tweenNumber($('kpi-opt-value'), Number(m.qfi_retention_pct ?? 100), (v) => `${v.toFixed(1)}%`);
@@ -1396,7 +1716,14 @@
           : data.N === 8
             ? 'Real 156q Heron r2 QPU: N=8 NEAR DFS achieves CFI 14.09 [13.43, 14.77] (3.52× SQL)'
             : 'Dipole-GHZ Ramsey interferometry under correlated control-line virtual-Rz phase jitter';
-      $('badge-quantum-metric').textContent = `CFI = ${Number(m.optimal_cfi ?? 7.95).toFixed(2)}`;
+      $('badge-quantum-metric').textContent = `CFI = ${optCfi.toFixed(2)}`;
+
+      updateMobileHeroBar(
+        stressed ? 'Quantum CFI (NISQ)' : 'IBM ibm_fez CFI',
+        optCfi,
+        (v) => `${v.toFixed(2)} CFI`,
+        stressed ? `Ideal Ref: ${idealCfi.toFixed(2)} CFI` : `${mult.toFixed(2)}× vs Halves`
+      );
     }
 
     const maxNorm = Array.isArray(data.centroids)
@@ -1422,7 +1749,6 @@
     $('kpi-latency-value').textContent = [4, 6, 8].includes(data.N) ? 'ibm_fez QPU' : 'Exact QED';
     $('kpi-solver-name').textContent = [4, 6, 8].includes(data.N) ? 'Job dcmkkje3bgfs73dtje40' : 'Density Matrix';
 
-    // Update IBM QPU metadata footer strip
     const qpuN = state.ibmQpu[`N_${data.N}`] || state.ibmQpu.N_6;
     if (qpuN) {
       $('qpu-meta-backend').textContent = [4, 6, 8].includes(data.N)
@@ -1462,11 +1788,11 @@
           const readout = $('hover-readout');
           if (!readout) return;
           if (!info) {
-            readout.textContent = 'Click any emitter on right canvas to rewire clock live';
+            readout.textContent = '↻ Drag 3D to orbit • Tap node to rewire';
           } else if (typeof info === 'string') {
             readout.textContent = info;
           } else if (typeof info.emitterIndex === 'number') {
-            const sideHint = info.side === 'optimal' ? 'Click to cycle CLK' : 'Baseline emitter';
+            const sideHint = info.side === 'optimal' ? 'Tap/Click to cycle CLK' : 'Baseline emitter';
             readout.textContent = `Emitter E${String(info.emitterIndex).padStart(2, '0')} • CLK ${info.group ?? 0} — ${sideHint}`;
           } else if (Number.isFinite(info.db)) {
             const label = info.side === 'optimal' ? 'TopoNull' : 'Baseline';
@@ -1485,8 +1811,38 @@
     return state.waveStage;
   }
 
+  function reset3DCameraForStage(stageKind) {
+    let ctrl = null;
+    let fallbackCanvas = null;
+    if (stageKind === 'hifu') {
+      ctrl = state.hifuController;
+      fallbackCanvas = $('canvas-hifu-optimal');
+    } else if (stageKind === 'quantum') {
+      ctrl = state.quantumController;
+      fallbackCanvas = $('canvas-quantum-topology');
+    } else {
+      ctrl = state.waveStage;
+      fallbackCanvas = $('canvas-optimal');
+    }
+
+    if (ctrl && typeof ctrl.resetCamera === 'function') {
+      ctrl.resetCamera();
+    } else if (ctrl && typeof ctrl.resetView === 'function') {
+      ctrl.resetView();
+    } else if (ctrl && typeof ctrl.reset3D === 'function') {
+      ctrl.reset3D();
+    } else if (fallbackCanvas) {
+      fallbackCanvas.dispatchEvent(new MouseEvent('dblclick', { bubbles: true, cancelable: true }));
+    }
+  }
+
   function renderArrayVisuals(data) {
     if (!data) return;
+    // Ensure noise parameters are mirrored onto arrayData so sim_canvas 3D stage sees them
+    data.indep_phase_deg = data.indep_phase_deg ?? state.arrayParams.indep_phase_deg;
+    data.coupling_strength = data.coupling_strength ?? state.arrayParams.coupling_strength;
+    data.multipath_rho = data.multipath_rho ?? state.arrayParams.multipath_rho;
+
     const ws = ensureWaveStage();
     if (ws && typeof ws.setData === 'function') {
       ws.setData(data);
@@ -1506,6 +1862,9 @@
 
   function renderHifuVisuals(data) {
     if (!data) return;
+    data.tissue_aberration_deg = data.tissue_aberration_deg ?? state.hifuParams.tissue_aberration_deg;
+    data.breathing_motion_mm = data.breathing_motion_mm ?? state.hifuParams.breathing_motion_mm;
+
     const cBase = $('canvas-hifu-baseline');
     const cOpt = $('canvas-hifu-optimal');
     if (cBase && cOpt && window.TopoViz && typeof window.TopoViz.renderHifuStage === 'function') {
@@ -1522,6 +1881,11 @@
 
   function renderQuantumVisuals(data) {
     if (!data) return;
+    data.t1_t2_decay = data.t1_t2_decay ?? state.quantumParams.t1_t2_decay;
+    data.zz_crosstalk = data.zz_crosstalk ?? state.quantumParams.zz_crosstalk;
+    data.readout_err = data.readout_err ?? state.quantumParams.readout_err;
+    data.sigma_deg = data.sigma_deg ?? state.quantumParams.sigma_deg;
+
     const cTopo = $('canvas-quantum-topology');
     const cChart = $('canvas-quantum-chart');
     if (cTopo && cChart && window.TopoViz && typeof window.TopoViz.renderQuantumStage === 'function') {
@@ -1569,9 +1933,11 @@
     const G = state.hifuParams.G;
     if (idx < 0 || idx >= N) return;
     const current =
-      Array.isArray(state.hifuData?.optimal_assignment) && state.hifuData.optimal_assignment.length === N
-        ? state.hifuData.optimal_assignment.slice()
-        : Array.from({ length: N }, (_, j) => Math.floor(j / 2) % G);
+      Array.isArray(state.hifuParams.manual_assignment) && state.hifuParams.manual_assignment.length === N
+        ? state.hifuParams.manual_assignment.slice()
+        : Array.isArray(state.hifuData?.optimal_assignment) && state.hifuData.optimal_assignment.length === N
+          ? state.hifuData.optimal_assignment.slice()
+          : Array.from({ length: N }, (_, j) => Math.floor(j / 2) % G);
     current[idx] = ((current[idx] ?? 0) + 1) % G;
     state.hifuParams.manual_assignment = current;
 
@@ -1585,6 +1951,7 @@
       state.hifuData.group_sizes = gs;
       renderHifuVisuals(state.hifuData);
     }
+    triggerHifuUpdate(false);
   }
 
   function cycleQuantumQubitGroup(idx) {
@@ -1646,6 +2013,7 @@
   }
 
   function triggerArrayUpdate(immediatePreview = true) {
+    updateStressUiIndicators();
     if (immediatePreview) {
       const preview = buildFallbackArrayData(state.arrayParams);
       state.arrayData = preview;
@@ -1661,6 +2029,7 @@
   }
 
   function triggerHifuUpdate(immediatePreview = true) {
+    updateStressUiIndicators();
     if (immediatePreview) {
       const preview = buildFallbackHifuData(state.hifuParams);
       state.hifuData = preview;
@@ -1673,6 +2042,9 @@
       oar_offset_mm: state.hifuParams.oar_offset_mm,
       allow_asymmetric: state.hifuParams.allow_asymmetric,
       freq_mhz: state.hifuParams.freq_mhz,
+      tissue_aberration_deg: state.hifuParams.tissue_aberration_deg,
+      breathing_motion_mm: state.hifuParams.breathing_motion_mm,
+      manual_assignment: state.hifuParams.manual_assignment,
       grid_res: 56,
     };
     scheduleBackendFetch('/api/hifu-simulate', payload, (exactData) => {
@@ -1685,6 +2057,7 @@
   }
 
   function triggerQuantumUpdate(immediatePreview = true) {
+    updateStressUiIndicators();
     if (immediatePreview) {
       const preview = buildFallbackQuantumData(state.quantumParams);
       state.quantumData = preview;
@@ -1941,7 +2314,7 @@
             bundle.metrics.qfi_retention_pct ?? 100
           ).toFixed(1)}%`
         : bundle.workbench === 'hifu'
-          ? `OAR Shield Gain: +${Number(bundle.metrics.oar_shielding_gain_db ?? 14.6).toFixed(1)} dB (${
+          ? `OAR Shield Gain: +${Number(bundle.metrics.oar_shielding_gain_db ?? 8.2).toFixed(1)} dB (${
               bundle.metrics.thermal_safety_status || 'SAFE'
             })`
           : `Net Gain: +${Number(bundle.metrics.gain_db ?? 22.19).toFixed(2)} dB | Optimal: ${Number(
@@ -1959,7 +2332,7 @@
       <text x="355" y="48" fill="#94a3b8" font-family="monospace" font-size="11" font-weight="700">CLOCK DOMAIN ALLOCATION</text>
       ${legend}
       <text x="355" y="268" fill="#c4b5fd" font-family="monospace" font-size="10.5">Lean 4 Cert: ${bundle.certificate.name}</text>
-      <text x="355" y="286" fill="#64748b" font-family="monospace" font-size="10">Generated by TopoNull Studio CAD</text>
+      <text x="355" y="286" fill="#64748b" font-family="monospace" font-size="10">Generated by TopoNull Studio v3.0 CAD</text>
     </svg>`;
   }
 
@@ -1976,9 +2349,7 @@
         if (typeof svg === 'string' && svg.includes('<svg')) {
           return svg;
         }
-      } catch (err) {
-        // Use clean fallback SVG
-      }
+      } catch (_) {}
     }
     return generateFallbackSchematicSVG(bundle);
   }
@@ -1989,13 +2360,11 @@
 
     $('bom-summary-badge').textContent = `N=${bundle.N} • G=${bundle.G} • (${(bundle.group_sizes || []).join(',')})`;
 
-    // Render SVG schematic preview
     const previewBox = $('svg-preview-container');
     if (previewBox) {
       previewBox.innerHTML = buildSchematicSvgString(bundle);
     }
 
-    // Render Pinout Schedule Table
     const tbody = $('bom-table-body');
     if (!tbody) return;
     tbody.innerHTML = '';
@@ -2057,7 +2426,7 @@
   }
 
   /* ------------------------------------------------------------------------
-     Workbench Tab Navigation (ARIA Tablist + Keyboard 1..4 + Arrows)
+     Workbench Tab Navigation (Desktop ARIA Tablist + Mobile Bottom Thumb Dock)
      ------------------------------------------------------------------------ */
   const TAB_ORDER = ['array', 'hifu', 'quantum', 'proofs'];
 
@@ -2137,20 +2506,26 @@
       syncPresetDropdownForTab(tabName);
     }
 
-    // Update ARIA tab buttons
+    // Update Desktop ARIA tab buttons & Mobile Bottom Dock buttons
     TAB_ORDER.forEach((t) => {
       const btn = $(`tab-${t}`);
-      if (!btn) return;
-      const active = t === tabName;
-      btn.classList.toggle('is-active', active);
-      btn.setAttribute('aria-selected', active ? 'true' : 'false');
-      btn.setAttribute('tabindex', active ? '0' : '-1');
-      if (active && focusTab) btn.focus();
+      if (btn) {
+        const active = t === tabName;
+        btn.classList.toggle('is-active', active);
+        btn.setAttribute('aria-selected', active ? 'true' : 'false');
+        btn.setAttribute('tabindex', active ? '0' : '-1');
+        if (active && focusTab) btn.focus();
+      }
+      const mobBtn = $(`mob-tab-${t}`);
+      if (mobBtn) {
+        mobBtn.classList.toggle('is-active', t === tabName);
+      }
     });
 
     const isProofs = tabName === 'proofs';
     $('workbench-3col').hidden = isProofs;
     $('panel-proofs').hidden = !isProofs;
+    $('mobile-hero-bar').hidden = isProofs;
 
     if (!isProofs) {
       $('panel-array').hidden = tabName !== 'array';
@@ -2162,7 +2537,8 @@
       $('controls-quantum').hidden = tabName !== 'quantum';
     }
 
-    // Manage 60 FPS canvas animations & post-layout resize
+    updateStressUiIndicators();
+
     if (state.waveStage && typeof state.waveStage.setPlaying === 'function') {
       state.waveStage.setPlaying(tabName === 'array' && state.wavePlaying);
     }
@@ -2223,6 +2599,18 @@
     $('ctrl-dist').value = p.distribution;
     $('ctrl-asym').checked = Boolean(p.allow_asymmetric);
 
+    $('ctrl-indep-phase').value = String(p.indep_phase_deg);
+    $('out-indep-phase').textContent = `${p.indep_phase_deg.toFixed(1)}°`;
+    $('ctrl-indep-phase').setAttribute('aria-valuetext', `${p.indep_phase_deg.toFixed(1)} degrees independent phase noise`);
+
+    $('ctrl-coupling').value = String(p.coupling_strength);
+    $('out-coupling').textContent = p.coupling_strength.toFixed(2);
+    $('ctrl-coupling').setAttribute('aria-valuetext', `${p.coupling_strength.toFixed(2)} mutual coupling crosstalk`);
+
+    $('ctrl-multipath').value = String(p.multipath_rho);
+    $('out-multipath').textContent = p.multipath_rho.toFixed(2);
+    $('ctrl-multipath').setAttribute('aria-valuetext', `${p.multipath_rho.toFixed(2)} room multipath scattering`);
+
     $('ctrl-gain-tol').value = String(p.gain_tol);
     $('out-gain-tol').textContent = `±${p.gain_tol.toFixed(1)}%`;
     $('ctrl-pos-tol').value = String(p.pos_tol_mm);
@@ -2246,6 +2634,14 @@
     $('hifu-freq').value = String(p.freq_mhz);
     $('out-hifu-freq').textContent = `${p.freq_mhz.toFixed(1)} MHz`;
     $('hifu-asym').checked = Boolean(p.allow_asymmetric);
+
+    $('hifu-aberration').value = String(p.tissue_aberration_deg);
+    $('out-hifu-aberration').textContent = `${Math.round(p.tissue_aberration_deg)}°`;
+    $('hifu-aberration').setAttribute('aria-valuetext', `${Math.round(p.tissue_aberration_deg)} degrees tissue phase aberration`);
+
+    $('hifu-breathing').value = String(p.breathing_motion_mm);
+    $('out-hifu-breathing').textContent = `${p.breathing_motion_mm.toFixed(1)} mm`;
+    $('hifu-breathing').setAttribute('aria-valuetext', `${p.breathing_motion_mm.toFixed(1)} millimeters respiratory motion`);
   }
 
   function syncQuantumControlsToDom() {
@@ -2262,6 +2658,20 @@
     $('out-q-dephasing').textContent = p.dephasing_p.toFixed(2);
     $('q-lattice').value = String(p.lattice_a_over_lambda);
     $('out-q-lattice').textContent = `${p.lattice_a_over_lambda.toFixed(3)} λ`;
+
+    $('q-t1t2').value = String(p.t1_t2_decay);
+    $('out-q-t1t2').textContent = p.t1_t2_decay.toFixed(2);
+    $('q-t1t2').setAttribute('aria-valuetext', `${p.t1_t2_decay.toFixed(2)} T1 T2 decoherence floor`);
+
+    $('q-zz').value = String(p.zz_crosstalk);
+    $('out-q-zz').textContent = p.zz_crosstalk.toFixed(2);
+    $('q-zz').setAttribute('aria-valuetext', `${p.zz_crosstalk.toFixed(2)} parasitic ZZ crosstalk`);
+
+    const roPct = p.readout_err * 100.0;
+    $('q-readout').value = String(Number(roPct.toFixed(1)));
+    $('out-q-readout').textContent = `${roPct.toFixed(1)}%`;
+    $('q-readout').setAttribute('aria-valuetext', `${roPct.toFixed(1)} percent readout SPAM error`);
+
     $('btn-reset-quantum-manual').hidden = p.manual_assignment === null;
   }
 
@@ -2313,7 +2723,6 @@
       return;
     }
 
-    // Default: Array CAD
     state.arrayParams = Object.assign({}, state.arrayParams, {
       geometry: p.geometry || 'ring',
       N: Number(p.N ?? 12),
@@ -2359,6 +2768,7 @@
     if (btn) btn.setAttribute('aria-pressed', 'false');
     $('reel-icon').textContent = '▶';
     $('reel-label').textContent = 'Auto-Play Demo Reel';
+    $('reel-label-mobile').textContent = 'Demo';
     $('tour-reel-bar').style.width = '0%';
   }
 
@@ -2375,6 +2785,7 @@
     $('btn-autoplay-reel').setAttribute('aria-pressed', 'true');
     $('reel-icon').textContent = '⏹';
     $('reel-label').textContent = 'Stop Demo Reel';
+    $('reel-label-mobile').textContent = 'Stop';
 
     activateTourStep(state.tourStepIndex);
 
@@ -2385,7 +2796,6 @@
       const pct = Math.min(100, (elapsed / STEP_DURATION_MS) * 100);
       $('tour-reel-bar').style.width = `${pct.toFixed(1)}%`;
 
-      // Mid-step kinetic showcase on Step 0: switch Gaussian -> Bimodal live to prove Universality!
       if (state.tourStepIndex === 0 && !state.reelMidActionDone && elapsed > 2600) {
         state.reelMidActionDone = true;
         state.arrayParams.distribution = 'bimodal';
@@ -2494,34 +2904,36 @@
               opt.textContent = merged.title || merged.name || merged.label || id;
               select.appendChild(opt);
             });
-            // Keep any extra fallback presets not returned
             Object.keys(FALLBACK_PRESETS).forEach((fbId) => {
               if (!state.presets[fbId]) {
                 state.presets[fbId] = FALLBACK_PRESETS[fbId];
               }
             });
-            select.value = state.activeTab === 'hifu'
-              ? 'hifu_oar_24_4'
-              : state.activeTab === 'quantum'
-                ? (state.quantumParams.mode === 'subradiant_qed' ? 'subradiant_12_3' : 'ibm_fez_6_2')
-                : 'ring_12_3';
+            select.value =
+              state.activeTab === 'hifu'
+                ? 'hifu_oar_24_4'
+                : state.activeTab === 'quantum'
+                  ? state.quantumParams.mode === 'subradiant_qed'
+                    ? 'subradiant_12_3'
+                    : 'ibm_fez_6_2'
+                  : 'ring_12_3';
             syncPresetDropdownForTab(state.activeTab);
           }
         }
       }
-    } catch (_) {
-      // Offline mode already works 100% via built-in fallbacks
-    }
+    } catch (_) {}
   }
 
   /* ------------------------------------------------------------------------
-     DOM Event Wiring
+     DOM Event Wiring (Desktop + Mobile Touch & A/B Viewers)
      ------------------------------------------------------------------------ */
   function bindEvents() {
-    // Topbar actions
     $('btn-theme-toggle').addEventListener('click', () => {
       applyTheme(state.theme === 'dark' ? 'light' : 'dark');
     });
+
+    $('tour-banner').hidden = !state.tourOpen;
+    $('btn-tour-toggle').setAttribute('aria-expanded', state.tourOpen ? 'true' : 'false');
 
     $('btn-tour-toggle').addEventListener('click', () => {
       state.tourOpen = !state.tourOpen;
@@ -2550,6 +2962,118 @@
       });
     });
 
+    // Mobile Hero Quick-Action Bar (`⚡ Stress-Test` & `Optimize`)
+    $('btn-mob-stress').addEventListener('click', () => {
+      toggleDirtyLabForTab();
+    });
+
+    $('btn-mob-optimize').addEventListener('click', () => {
+      stopAutoPlayReel();
+      if (state.activeTab === 'hifu') {
+        state.hifuParams.manual_assignment = null;
+        triggerHifuUpdate(true);
+      } else if (state.activeTab === 'quantum') {
+        state.quantumParams.manual_assignment = null;
+        syncQuantumControlsToDom();
+        triggerQuantumUpdate(true);
+      } else {
+        state.arrayParams.solver = 'cpsat';
+        state.arrayParams.manual_assignment = null;
+        syncArrayControlsToDom();
+        triggerArrayUpdate(true);
+      }
+    });
+
+    // Stage Toolbar Dirty Lab Stress-Test Toggles & Reset 3D Camera Buttons
+    $('btn-stress-array').addEventListener('click', () => toggleDirtyLabForTab('array'));
+    $('btn-stress-hifu').addEventListener('click', () => toggleDirtyLabForTab('hifu'));
+    $('btn-stress-quantum').addEventListener('click', () => toggleDirtyLabForTab('quantum'));
+
+    $('btn-reset-3d-array').addEventListener('click', () => reset3DCameraForStage('array'));
+    $('btn-reset-3d-hifu').addEventListener('click', () => reset3DCameraForStage('hifu'));
+    $('btn-reset-3d-quantum').addEventListener('click', () => reset3DCameraForStage('quantum'));
+
+    // Mobile A/B Canvas Focus Switcher (`Split Both` | `TopoNull 3D` | `Standard 3D`)
+    document.querySelectorAll('.ab-pill').forEach((pill) => {
+      pill.addEventListener('click', () => {
+        const target = pill.dataset.abTarget || 'array';
+        const mode = pill.dataset.abMode || 'both';
+        state.mobileAbMode[target] = mode;
+
+        const gridId =
+          target === 'hifu'
+            ? 'grid-hifu-canvases'
+            : target === 'quantum'
+              ? 'grid-quantum-canvases'
+              : 'grid-array-canvases';
+        const gridEl = $(gridId);
+        if (gridEl) gridEl.setAttribute('data-ab-view', mode);
+
+        document.querySelectorAll(`.ab-pill[data-ab-target="${target}"]`).forEach((btn) => {
+          btn.classList.toggle('is-active', btn === pill);
+        });
+
+        requestAnimationFrame(() => {
+          window.dispatchEvent(new Event('resize'));
+        });
+      });
+    });
+
+    // Mobile Bottom Thumb Navigation Dock + Collapsible Controls Drawer Jump
+    document.querySelectorAll('.mob-dock-btn[data-mob-tab]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        stopAutoPlayReel();
+        const targetTab = btn.dataset.mobTab;
+        if (targetTab) {
+          switchWorkbenchTab(targetTab);
+          window.scrollTo({ top: 0, behavior: prefersReducedMotion() ? 'auto' : 'smooth' });
+        }
+      });
+    });
+
+    $('btn-mob-controls').addEventListener('click', () => {
+      stopAutoPlayReel();
+      if (state.activeTab === 'proofs') {
+        switchWorkbenchTab('array');
+      }
+      const rail = $('rail-left-controls');
+      if (!rail) return;
+
+      if (state.mobileControlsCollapsed) {
+        state.mobileControlsCollapsed = false;
+        rail.classList.remove('is-collapsed-mobile');
+        $('btn-mob-collapse-controls').setAttribute('aria-expanded', 'true');
+        $('mob-collapse-label').textContent = 'Hide Controls ↑';
+      }
+
+      const rect = rail.getBoundingClientRect();
+      const inView = rect.top >= 0 && rect.top <= window.innerHeight * 0.48;
+      if (inView) {
+        $('btn-mob-controls').classList.remove('is-open');
+        window.scrollTo({ top: 0, behavior: prefersReducedMotion() ? 'auto' : 'smooth' });
+      } else {
+        $('btn-mob-controls').classList.add('is-open');
+        rail.scrollIntoView({ behavior: prefersReducedMotion() ? 'auto' : 'smooth', block: 'start' });
+      }
+    });
+
+    $('btn-mob-collapse-controls').addEventListener('click', () => {
+      state.mobileControlsCollapsed = !state.mobileControlsCollapsed;
+      const rail = $('rail-left-controls');
+      if (rail) rail.classList.toggle('is-collapsed-mobile', state.mobileControlsCollapsed);
+      $('btn-mob-collapse-controls').setAttribute(
+        'aria-expanded',
+        state.mobileControlsCollapsed ? 'false' : 'true'
+      );
+      $('mob-collapse-label').textContent = state.mobileControlsCollapsed
+        ? 'Show Controls ↓'
+        : 'Hide Controls ↑';
+      if (state.mobileControlsCollapsed) {
+        $('btn-mob-controls').classList.remove('is-open');
+        window.scrollTo({ top: 0, behavior: prefersReducedMotion() ? 'auto' : 'smooth' });
+      }
+    });
+
     // Guided Tour Step Pills
     document.querySelectorAll('.tour-step-pill').forEach((btn) => {
       btn.addEventListener('click', () => {
@@ -2563,7 +3087,7 @@
       activateTourStep(state.tourStepIndex + 1);
     });
 
-    // ARIA Workbench Tabs (Click + Arrow Keys)
+    // Desktop ARIA Workbench Tabs
     TAB_ORDER.forEach((tabName, idx) => {
       const tabBtn = $(`tab-${tabName}`);
       if (!tabBtn) return;
@@ -2585,7 +3109,7 @@
       });
     });
 
-    // Global Keyboard Shortcuts (`1`..`4` for tabs, `Space` for Live Wave Play/Pause)
+    // Global Keyboard Shortcuts (`1`..`4` for tabs, `Space` for Play/Pause)
     window.addEventListener('keydown', (e) => {
       const tag = (document.activeElement && document.activeElement.tagName) || '';
       const inEditable = ['INPUT', 'SELECT', 'TEXTAREA'].includes(tag) || document.activeElement?.isContentEditable;
@@ -2594,7 +3118,7 @@
       if (e.key >= '1' && e.key <= '4') {
         stopAutoPlayReel();
         switchWorkbenchTab(TAB_ORDER[Number(e.key) - 1]);
-      } else if (e.code === 'Space' && state.activeTab === 'array' && tag !== 'BUTTON') {
+      } else if (e.code === 'Space' && state.activeTab === 'array' && tag !== 'BUTTON' && tag !== 'SUMMARY') {
         e.preventDefault();
         toggleWavePlayPause();
       }
@@ -2606,30 +3130,29 @@
       applyPresetById(e.target.value);
     });
 
-    // Array CAD View Mode Switcher (`live_wave` vs `heatmap`)
-    $('btn-mode-wave').addEventListener('click', () => {
-      state.arrayViewMode = 'live_wave';
-      state.wavePlaying = true;
-      updateWaveModeUi();
-      if (state.waveStage) {
-        state.waveStage.setViewMode('live_wave');
-        state.waveStage.setPlaying(true);
-      }
-    });
-
-    $('btn-mode-heatmap').addEventListener('click', () => {
-      state.arrayViewMode = 'heatmap';
-      updateWaveModeUi();
-      if (state.waveStage) {
-        state.waveStage.setViewMode('heatmap');
-      }
+    // Array CAD 3-Mode View Switcher (`3d_wave` | `live_wave` | `heatmap`)
+    ['btn-mode-3d', 'btn-mode-wave', 'btn-mode-heatmap'].forEach((btnId) => {
+      const el = $(btnId);
+      if (!el) return;
+      el.addEventListener('click', () => {
+        const mode = el.dataset.viewMode || '3d_wave';
+        state.arrayViewMode = mode;
+        if (mode !== 'heatmap') state.wavePlaying = true;
+        updateWaveModeUi();
+        if (state.waveStage) {
+          if (typeof state.waveStage.setViewMode === 'function') state.waveStage.setViewMode(mode);
+          if (mode !== 'heatmap' && typeof state.waveStage.setPlaying === 'function') {
+            state.waveStage.setPlaying(true);
+          }
+        }
+      });
     });
 
     $('btn-wave-play').addEventListener('click', () => {
       toggleWavePlayPause();
     });
 
-    // Array CAD Controls
+    // Array CAD Core & Dirty Lab Controls
     $('ctrl-geometry').addEventListener('change', (e) => {
       stopAutoPlayReel();
       const geom = e.target.value;
@@ -2689,6 +3212,27 @@
       triggerArrayUpdate(true);
     });
 
+    $('ctrl-indep-phase').addEventListener('input', (e) => {
+      stopAutoPlayReel();
+      state.arrayParams.indep_phase_deg = Number(e.target.value);
+      syncArrayControlsToDom();
+      triggerArrayUpdate(true);
+    });
+
+    $('ctrl-coupling').addEventListener('input', (e) => {
+      stopAutoPlayReel();
+      state.arrayParams.coupling_strength = Number(e.target.value);
+      syncArrayControlsToDom();
+      triggerArrayUpdate(true);
+    });
+
+    $('ctrl-multipath').addEventListener('input', (e) => {
+      stopAutoPlayReel();
+      state.arrayParams.multipath_rho = Number(e.target.value);
+      syncArrayControlsToDom();
+      triggerArrayUpdate(true);
+    });
+
     $('ctrl-gain-tol').addEventListener('input', (e) => {
       stopAutoPlayReel();
       state.arrayParams.gain_tol = Number(e.target.value);
@@ -2727,7 +3271,7 @@
       triggerArrayUpdate(true);
     });
 
-    // HIFU Controls
+    // HIFU Core & Clinical Imperfection Controls
     $('hifu-n').addEventListener('input', (e) => {
       stopAutoPlayReel();
       state.hifuParams.N = Number(e.target.value);
@@ -2772,13 +3316,27 @@
       triggerHifuUpdate(true);
     });
 
+    $('hifu-aberration').addEventListener('input', (e) => {
+      stopAutoPlayReel();
+      state.hifuParams.tissue_aberration_deg = Number(e.target.value);
+      syncHifuControlsToDom();
+      triggerHifuUpdate(true);
+    });
+
+    $('hifu-breathing').addEventListener('input', (e) => {
+      stopAutoPlayReel();
+      state.hifuParams.breathing_motion_mm = Number(e.target.value);
+      syncHifuControlsToDom();
+      triggerHifuUpdate(true);
+    });
+
     $('btn-solve-hifu').addEventListener('click', () => {
       stopAutoPlayReel();
       state.hifuParams.manual_assignment = null;
       triggerHifuUpdate(true);
     });
 
-    // Quantum Controls
+    // Quantum Core & NISQ Cryo Stress-Test Controls
     $('q-mode').addEventListener('change', (e) => {
       stopAutoPlayReel();
       state.quantumParams.mode = e.target.value;
@@ -2830,6 +3388,27 @@
       triggerQuantumUpdate(true);
     });
 
+    $('q-t1t2').addEventListener('input', (e) => {
+      stopAutoPlayReel();
+      state.quantumParams.t1_t2_decay = Number(e.target.value);
+      syncQuantumControlsToDom();
+      triggerQuantumUpdate(true);
+    });
+
+    $('q-zz').addEventListener('input', (e) => {
+      stopAutoPlayReel();
+      state.quantumParams.zz_crosstalk = Number(e.target.value);
+      syncQuantumControlsToDom();
+      triggerQuantumUpdate(true);
+    });
+
+    $('q-readout').addEventListener('input', (e) => {
+      stopAutoPlayReel();
+      state.quantumParams.readout_err = Number(e.target.value) / 100.0;
+      syncQuantumControlsToDom();
+      triggerQuantumUpdate(true);
+    });
+
     $('btn-solve-quantum').addEventListener('click', () => {
       stopAutoPlayReel();
       state.quantumParams.manual_assignment = null;
@@ -2877,7 +3456,11 @@
     $('btn-dl-svg').addEventListener('click', () => {
       const bundle = getActiveExportBundle();
       const svg = buildSchematicSvgString(bundle);
-      triggerDownload(`toponull_${bundle.workbench}_N${bundle.N}_G${bundle.G}_schematic.svg`, 'image/svg+xml;charset=utf-8', svg);
+      triggerDownload(
+        `toponull_${bundle.workbench}_N${bundle.N}_G${bundle.G}_schematic.svg`,
+        'image/svg+xml;charset=utf-8',
+        svg
+      );
     });
 
     $('btn-dl-csv').addEventListener('click', () => {
@@ -2891,13 +3474,17 @@
             },${e.phase_deg.toFixed(2)}`
         )
         .join('\n');
-      triggerDownload(`toponull_${bundle.workbench}_N${bundle.N}_G${bundle.G}_pinout_bom.csv`, 'text/csv;charset=utf-8', header + rows + '\n');
+      triggerDownload(
+        `toponull_${bundle.workbench}_N${bundle.N}_G${bundle.G}_pinout_bom.csv`,
+        'text/csv;charset=utf-8',
+        header + rows + '\n'
+      );
     });
 
     $('btn-dl-json').addEventListener('click', () => {
       const bundle = getActiveExportBundle();
       const spec = {
-        platform: 'TopoNull Studio v2.4',
+        platform: 'TopoNull Studio v3.0',
         generated_at: new Date().toISOString(),
         workbench: bundle.workbench,
         title: bundle.title,
@@ -2932,14 +3519,17 @@
   }
 
   function updateWaveModeUi() {
-    const isWave = state.arrayViewMode === 'live_wave';
-    $('btn-mode-wave').classList.toggle('is-active', isWave);
-    $('btn-mode-wave').setAttribute('aria-pressed', isWave ? 'true' : 'false');
-    $('btn-mode-heatmap').classList.toggle('is-active', !isWave);
-    $('btn-mode-heatmap').setAttribute('aria-pressed', !isWave ? 'true' : 'false');
+    const mode = state.arrayViewMode;
+    ['btn-mode-3d', 'btn-mode-wave', 'btn-mode-heatmap'].forEach((id) => {
+      const el = $(id);
+      if (!el) return;
+      const active = el.dataset.viewMode === mode;
+      el.classList.toggle('is-active', active);
+      el.setAttribute('aria-pressed', active ? 'true' : 'false');
+    });
 
     $('wave-play-icon').textContent = state.wavePlaying ? '⏸' : '▶';
-    $('wave-play-text').textContent = state.wavePlaying ? 'Pause [Space]' : 'Play [Space]';
+    $('wave-play-text').textContent = state.wavePlaying ? 'Pause' : 'Play';
     $('btn-wave-play').setAttribute(
       'aria-label',
       state.wavePlaying ? 'Pause live wavefront animation' : 'Play live wavefront animation'
@@ -2947,11 +3537,11 @@
   }
 
   function toggleWavePlayPause() {
-    if (state.arrayViewMode !== 'live_wave') {
-      state.arrayViewMode = 'live_wave';
+    if (state.arrayViewMode === 'heatmap') {
+      state.arrayViewMode = '3d_wave';
       state.wavePlaying = true;
       if (state.waveStage && typeof state.waveStage.setViewMode === 'function') {
-        state.waveStage.setViewMode('live_wave');
+        state.waveStage.setViewMode('3d_wave');
       }
     } else {
       state.wavePlaying = !state.wavePlaying;
@@ -2963,7 +3553,7 @@
   }
 
   /* ------------------------------------------------------------------------
-     Boot Sequence
+     Boot Sequence (Defaults directly into 60 FPS 3D Live Hologram!)
      ------------------------------------------------------------------------ */
   async function initApp() {
     let savedTheme = 'dark';
@@ -2976,13 +3566,13 @@
     syncHifuControlsToDom();
     syncQuantumControlsToDom();
     updateWaveModeUi();
+    updateStressUiIndicators();
     bindEvents();
 
-    // Instant frame-0 preview + Live 60 FPS Wavefronts ON immediately!
+    // Instant frame-0 3D Live Hologram preview!
     state.arrayData = buildFallbackArrayData(state.arrayParams);
     renderArrayVisuals(state.arrayData);
 
-    // Fetch backend bootstrap & exact initial optimization in parallel
     await loadBootstrapAndHealth();
     triggerArrayUpdate(false);
   }

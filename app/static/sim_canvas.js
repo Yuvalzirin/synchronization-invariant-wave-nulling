@@ -925,7 +925,101 @@
   }
 
   /**
-   * Synchronous <8ms pure-JS physics evaluator matching POST /api/optimize-array JSON schema 100%.
+   * Applies complex port-to-port mutual coupling C_jk = delta_jk + c * asym_j * exp(i * kr_elem * d_jk) / (1 + 2*d_jk)
+   * to the ideal kernel matrix K_ideal -> W_mat = Re((C^H K_ideal C) * (w w^T)) in O(N^3) (<0.2ms for N<=48).
+   */
+  function buildCoupledWeightedGram(geomInfo, kr, couplingStrength) {
+    const { geometry, N, signs, distMat } = geomInfo;
+    const invN = 1.0 / N;
+    const invN2 = invN * invN;
+    const K = new Float64Array(N * N);
+    const WIdeal = new Float64Array(N * N);
+    let idealSyncEnergy = 0.0;
+
+    for (let i = 0; i < N; i++) {
+      const si = signs[i];
+      for (let j = 0; j < N; j++) {
+        const kij = evalKernelValue(geometry, kr * distMat[i * N + j]);
+        K[i * N + j] = kij;
+        const wij = si * signs[j] * invN2 * kij;
+        WIdeal[i * N + j] = wij;
+        idealSyncEnergy += wij;
+      }
+    }
+
+    if (!(couplingStrength > 1e-9)) {
+      return {
+        W: WIdeal,
+        syncEnergy: Math.max(0.0, idealSyncEnergy),
+        WIdeal,
+        idealSyncEnergy: Math.max(0.0, idealSyncEnergy)
+      };
+    }
+
+    const krElem = Math.max(1.35, kr * 2.1);
+    const cRe = new Float64Array(N * N);
+    const cIm = new Float64Array(N * N);
+    for (let i = 0; i < N; i++) {
+      const asym = 1.0 + 0.10 * Math.cos((2.0 * Math.PI * i) / N + 0.65);
+      for (let j = 0; j < N; j++) {
+        if (i === j) {
+          cRe[i * N + j] = 1.0;
+        } else {
+          const d = distMat[i * N + j];
+          const amp = (couplingStrength * asym) / (1.0 + 2.0 * d);
+          const ph = krElem * d;
+          cRe[i * N + j] = amp * Math.cos(ph);
+          cIm[i * N + j] = amp * Math.sin(ph);
+        }
+      }
+    }
+
+    // M = K * C (real K times complex C)
+    const mRe = new Float64Array(N * N);
+    const mIm = new Float64Array(N * N);
+    for (let k = 0; k < N; k++) {
+      const kRow = k * N;
+      for (let j = 0; j < N; j++) {
+        let sr = 0.0;
+        let si = 0.0;
+        for (let m = 0; m < N; m++) {
+          const km = K[kRow + m];
+          sr += km * cRe[m * N + j];
+          si += km * cIm[m * N + j];
+        }
+        mRe[kRow + j] = sr;
+        mIm[kRow + j] = si;
+      }
+    }
+
+    // Re(C^H * M)_{ij} = sum_k (cRe_{ki} * mRe_{kj} + cIm_{ki} * mIm_{kj})
+    const W = new Float64Array(N * N);
+    let syncEnergy = 0.0;
+    for (let i = 0; i < N; i++) {
+      const wi = signs[i] * invN;
+      for (let j = 0; j < N; j++) {
+        let re = 0.0;
+        for (let k = 0; k < N; k++) {
+          const kRow = k * N;
+          re += cRe[kRow + i] * mRe[kRow + j] + cIm[kRow + i] * mIm[kRow + j];
+        }
+        const val = wi * (signs[j] * invN) * re;
+        W[i * N + j] = val;
+        syncEnergy += val;
+      }
+    }
+
+    return {
+      W,
+      syncEnergy: Math.max(0.0, syncEnergy),
+      WIdeal,
+      idealSyncEnergy: Math.max(0.0, idealSyncEnergy)
+    };
+  }
+
+  /**
+   * Synchronous <8ms pure-JS physics evaluator matching POST /api/optimize-array JSON schema 100%
+   * (including v3.0 Dirty Lab Stress-Test parameters: indep_phase_deg, coupling_strength, multipath_rho).
    */
   function fastPreviewArray(params = {}) {
     const t0 = (typeof performance !== 'undefined' && performance.now) ? performance.now() : Date.now();
@@ -939,14 +1033,40 @@
     const allowAsymmetric = Boolean(params.allow_asymmetric);
     const gainTol = Math.max(0.0, Number(params.gain_tol) || 0.0);
     const posTolMm = Math.max(0.0, Number(params.pos_tol_mm) || 0.0);
+    const indepPhaseDeg = clamp(Number(params.indep_phase_deg) || 0.0, 0.0, 45.0);
+    const couplingStrength = clamp(Number(params.coupling_strength) || 0.0, 0.0, 0.50);
+    const multipathRho = clamp(Number(params.multipath_rho) || 0.0, 0.0, 0.92);
+
+    const stressActive = (
+      indepPhaseDeg > 1e-6 ||
+      couplingStrength > 1e-6 ||
+      multipathRho > 1e-6 ||
+      gainTol > 1e-6 ||
+      posTolMm > 1e-6
+    );
 
     const distStats = distributionStats(sigmaDeg, distribution);
-    // Hardware manufacturing tolerance residual floor
+    const indepRad = (indepPhaseDeg * Math.PI) / 180.0;
+    const nuSq = indepPhaseDeg > 1e-9 ? Math.exp(-(indepRad * indepRad)) : 1.0;
+
+    const { W, syncEnergy, WIdeal, idealSyncEnergy } = buildCoupledWeightedGram(geomInfo, kr, couplingStrength);
+
+    // Hardware manufacturing tolerance + PLL independent phase floor + room multipath reverb floor
     const gainVar = Math.pow(gainTol / 100.0, 2);
     const posVar = Math.pow(posTolMm * 0.018 * Math.max(0.5, kr), 2);
-    const tolFloor = (gainVar + posVar) / N;
+    const mfgTolFloor = (gainVar + posVar) / N;
 
-    const { W, syncEnergy } = buildWeightedGram(geomInfo, kr);
+    let trDiagW = 0.0;
+    for (let i = 0; i < N; i++) trDiagW += W[i * N + i];
+    const indepFloor = (1.0 - nuSq) * Math.max(trDiagW, 1.0 / N);
+    const reverbFloor = multipathRho > 1e-9
+      ? ((0.0045 * multipathRho * multipathRho) / Math.max(0.20, 1.0 - 0.60 * multipathRho * multipathRho)) / N
+      : 0.0;
+    const totalNoiseFloor = indepFloor + reverbFloor + mfgTolFloor;
+    const noiseFloorDb = totalNoiseFloor > 1e-15
+      ? Number((10.0 * Math.log10(totalNoiseFloor)).toFixed(2))
+      : -90.0;
+
     const solved = solveOptimalFast(geomInfo, W, G, allowAsymmetric);
     const baselineAssignment = solved.baseline;
 
@@ -966,20 +1086,25 @@
       groupSizes[optimalAssignment[j]]++;
     }
 
+    const effChar = Math.max(distStats.charFactor, 1e-6);
+
+    // Clean 0-imperfection ideal reference gain for the active assignment
+    const idealBaseTrace = partitionTrace(WIdeal, N, baselineAssignment);
+    const idealOptTrace = partitionTrace(WIdeal, N, optimalAssignment);
+    const eIdealBase = Math.max(1e-15, distStats.mu2 * idealSyncEnergy + effChar * idealBaseTrace);
+    const eIdealOpt = Math.max(1e-15, distStats.mu2 * idealSyncEnergy + effChar * idealOptTrace);
+    const idealGainDb = Number((10.0 * Math.log10(eIdealBase / eIdealOpt)).toFixed(2));
+
+    // Realistic Dirty Lab net energy & dB
     const baseTrace = partitionTrace(W, N, baselineAssignment);
     const optTrace = partitionTrace(W, N, optimalAssignment);
-
-    const effChar = Math.max(distStats.charFactor, 1e-6);
-    const eBase = distStats.mu2 * syncEnergy + effChar * baseTrace + tolFloor;
-    const eOpt = distStats.mu2 * syncEnergy + effChar * optTrace + tolFloor;
+    const eBase = Math.max(1e-15, nuSq * (distStats.mu2 * syncEnergy + effChar * baseTrace) + totalNoiseFloor);
+    const eOpt = Math.max(1e-15, nuSq * (distStats.mu2 * syncEnergy + effChar * optTrace) + totalNoiseFloor);
 
     const baseDb = Number(energyToDb(eBase).toFixed(2));
     const optDb = Number(energyToDb(eOpt).toFixed(2));
     const gainDb = Number((baseDb - optDb).toFixed(2));
-
-    const eBaseNoTol = distStats.mu2 * syncEnergy + effChar * baseTrace;
-    const eOptNoTol = distStats.mu2 * syncEnergy + effChar * optTrace;
-    const tolGainDb = Number((energyToDb(eBase) - energyToDb(eOpt)).toFixed(2));
+    const tolGainDb = gainDb;
 
     const cancellationOrder = computeCancellationOrder(geomInfo, optimalAssignment, G);
     const emitters = new Array(N);
@@ -1006,8 +1131,8 @@
       optimalAssignment,
       kr,
       distStats,
-      tolFloor,
-      params.grid_res || 48
+      totalNoiseFloor,
+      params.grid_res || 44
     );
 
     const crossoverCurve = buildCrossoverCurve(
@@ -1018,7 +1143,7 @@
       solved.next,
       baselineAssignment,
       distStats,
-      tolFloor
+      totalNoiseFloor
     );
 
     const t1 = (typeof performance !== 'undefined' && performance.now) ? performance.now() : Date.now();
@@ -1030,6 +1155,11 @@
       sigma_deg: sigmaDeg,
       distribution,
       allow_asymmetric: allowAsymmetric,
+      indep_phase_deg: indepPhaseDeg,
+      coupling_strength: couplingStrength,
+      multipath_rho: multipathRho,
+      gain_tol: gainTol,
+      pos_tol_mm: posTolMm,
       geometry,
       emitters,
       baseline_assignment: baselineAssignment,
@@ -1040,8 +1170,11 @@
         baseline_leakage_db: baseDb,
         optimal_leakage_db: optDb,
         gain_db: gainDb,
-        quiet_zone_mean_baseline_db: Number(energyToDb(eBaseNoTol + tolFloor).toFixed(2)),
-        quiet_zone_mean_optimal_db: Number(energyToDb(eOptNoTol + tolFloor).toFixed(2)),
+        ideal_gain_db: idealGainDb,
+        noise_floor_db: noiseFloorDb,
+        stress_active: stressActive,
+        quiet_zone_mean_baseline_db: baseDb,
+        quiet_zone_mean_optimal_db: optDb,
         tolerance_gain_db: tolGainDb,
         solve_time_ms: Number(Math.max(0.1, t1 - t0).toFixed(2)),
         solver_used: solverUsed,
@@ -1358,9 +1491,9 @@
   /**
    * Renders the Live Scrolling Quiet-Zone Leakage Oscilloscope (`dB(t)` trace) strip!
    */
-  function drawLiveOscilloscopeStrip(ctx, rect, histBase, histOpt, isOptimalSide, liveBaseDb, liveOptDb, tokens) {
+  function drawLiveOscilloscopeStrip(ctx, rect, histBase, histOpt, isOptimalSide, liveBaseDb, liveOptDb, tokens, noiseFloorDb = -90) {
     const { x, y, w, h } = rect;
-    if (w < 120 || h < 30) return;
+    if (w < 110 || h < 28) return;
 
     ctx.save();
     roundRectPath(ctx, x, y, w, h, 8);
@@ -1378,7 +1511,7 @@
     const traceW = w - padL - padR;
     const traceH = h - headerH - 5;
 
-    // Header bar (collision-proof across narrow 3-col split viewports)
+    // Header bar (collision-proof across narrow 3-col & 390px mobile viewports)
     ctx.font = `600 9.5px ${MONO_FONT}`;
     ctx.textBaseline = 'middle';
     const activeVal = isOptimalSide ? liveOptDb : liveBaseDb;
@@ -1386,19 +1519,19 @@
       ? (activeVal <= -28 ? 'NULL LOCKED' : 'SUPPRESSED')
       : (activeVal > -22 ? 'JITTER SPIKE' : 'DRIFTING');
     const rightStr = `${activeVal.toFixed(1)} dB • ${statusTag}`;
-    const rightMaxW = Math.max(80, traceW * 0.56);
+    const rightMaxW = Math.max(76, traceW * 0.56);
     const rightUsedW = Math.min(rightMaxW, ctx.measureText(rightStr).width);
 
     ctx.textAlign = 'right';
     ctx.fillStyle = isOptimalSide ? '#00e676' : '#ff4081';
     ctx.fillText(rightStr, x + w - 8, y + 8.5, rightMaxW);
 
-    const leftMaxW = Math.max(60, traceW - rightUsedW - 10);
+    const leftMaxW = Math.max(54, traceW - rightUsedW - 10);
     ctx.textAlign = 'left';
     ctx.fillStyle = '#94a3b8';
     ctx.fillText(w < 320 ? 'QZ SCOPE dB(t)' : 'LIVE QZ SCOPE dB(t)', x + 8, y + 8.5, leftMaxW);
 
-    // Reference grid lines (-10, -25, -40 dB)
+    // Reference grid lines (-15, -30, -42 dB)
     const minDb = -48.0;
     const maxDb = -2.0;
     const mapY = (db) => traceY + traceH * (1.0 - clamp((db - minDb) / (maxDb - minDb), 0, 1));
@@ -1414,6 +1547,26 @@
       ctx.stroke();
     }
     ctx.setLineDash([]);
+
+    // Dirty Lab Noise-Floor Watermark Line when realistic hardware noise is active!
+    if (Number.isFinite(noiseFloorDb) && noiseFloorDb > -47.5) {
+      const nfY = mapY(noiseFloorDb);
+      ctx.save();
+      ctx.strokeStyle = 'rgba(255, 179, 0, 0.72)';
+      ctx.lineWidth = 1.15;
+      ctx.setLineDash([4, 3]);
+      ctx.beginPath();
+      ctx.moveTo(traceX, nfY);
+      ctx.lineTo(traceX + traceW, nfY);
+      ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.font = `600 8px ${MONO_FONT}`;
+      ctx.fillStyle = '#ffd54f';
+      ctx.textAlign = 'left';
+      ctx.textBaseline = nfY > traceY + 10 ? 'bottom' : 'top';
+      ctx.fillText(`LAB FLOOR ${noiseFloorDb.toFixed(0)}dB`, traceX + 2, nfY + (nfY > traceY + 10 ? -1.5 : 1.5), Math.max(60, traceW - 20));
+      ctx.restore();
+    }
 
     const drawTrace = (arr, color, lineW, alpha, fillUnder) => {
       if (!arr || arr.length < 2) return;
@@ -1442,16 +1595,13 @@
     };
 
     if (isOptimalSide) {
-      // Faint ghost of Baseline spikes above, bright flat emerald TopoNull trace locked below!
       drawTrace(histBase, '#ff4081', 1.1, 0.36, false);
       drawTrace(histOpt, '#00e676', 2.0, 0.96, true);
     } else {
-      // Faint ghost of TopoNull floor below, bright volatile Baseline spikes above!
       drawTrace(histOpt, '#00e676', 1.1, 0.36, false);
       drawTrace(histBase, '#ff4081', 2.0, 0.96, true);
     }
 
-    // Glowing live head dot on right edge of oscilloscope
     const lastArr = isOptimalSide ? histOpt : histBase;
     if (lastArr && lastArr.length > 0) {
       const headY = mapY(lastArr[lastArr.length - 1]);
@@ -1468,6 +1618,299 @@
     }
 
     ctx.restore();
+  }
+
+  // ============================================================================
+  // 4B. SHARED 3D PERSPECTIVE CAMERA, PROJECTION & SMART TOUCH/MOUSE ORBIT
+  // ============================================================================
+
+  function createOrbitCamera(defaults = {}) {
+    const defYaw = defaults.yaw !== undefined ? defaults.yaw : -0.64;
+    const defPitch = defaults.pitch !== undefined ? defaults.pitch : 0.62;
+    const defZoom = defaults.zoom !== undefined ? defaults.zoom : 1.0;
+    const cam = {
+      yaw: defYaw,
+      pitch: defPitch,
+      zoom: defZoom,
+      targetYaw: defYaw,
+      targetPitch: defPitch,
+      targetZoom: defZoom,
+      fovDist: defaults.fovDist || 3.8,
+      isDragging: false,
+      autoSpinRate: defaults.autoSpinRate !== undefined ? defaults.autoSpinRate : 0.055,
+      userInteractedUntil: 0,
+      step(dtSec, nowSec) {
+        if (!cam.isDragging && cam.autoSpinRate && nowSec > cam.userInteractedUntil) {
+          cam.targetYaw += cam.autoSpinRate * dtSec;
+        }
+        const k = clamp(dtSec * 15.0, 0.12, 1.0);
+        cam.yaw += (cam.targetYaw - cam.yaw) * k;
+        cam.pitch += (cam.targetPitch - cam.pitch) * k;
+        cam.zoom += (cam.targetZoom - cam.zoom) * k;
+      },
+      reset() {
+        cam.targetYaw = defYaw;
+        cam.targetPitch = defPitch;
+        cam.targetZoom = defZoom;
+        cam.yaw = defYaw;
+        cam.pitch = defPitch;
+        cam.zoom = defZoom;
+        cam.userInteractedUntil = 0;
+      }
+    };
+    return cam;
+  }
+
+  /**
+   * Projects world 3D point (wx, wy, wz) — where (wx, wy) is horizontal plane and wz is vertical elevation —
+   * into 2D canvas screen coordinates { sx, sy, depth, scale }.
+   */
+  function project3DPoint(cam, wx, wy, wz, cx, cy, baseScale) {
+    const cyaw = Math.cos(cam.yaw);
+    const syaw = Math.sin(cam.yaw);
+    const cp = Math.cos(cam.pitch);
+    const sp = Math.sin(cam.pitch);
+
+    // Horizontal rotation by yaw
+    const rx = wx * cyaw - wy * syaw;
+    const ry = wx * syaw + wy * cyaw;
+
+    // Tilt by pitch: wz is vertical up (+screen up -> -sy), ry tilts into depth & screen Y
+    const camY = ry * sp + wz * cp;
+    const camZ = ry * cp - wz * sp; // positive camZ = farther away from viewer
+
+    const d = Math.max(1.1, cam.fovDist + camZ);
+    const persp = (cam.fovDist / d) * cam.zoom;
+    return {
+      sx: cx + rx * baseScale * persp,
+      sy: cy - camY * baseScale * persp,
+      depth: camZ,
+      persp
+    };
+  }
+
+  function draw3DOrbitHintPill(ctx, x, y, text, tokens) {
+    ctx.save();
+    ctx.font = `600 8.5px ${MONO_FONT}`;
+    const pw = Math.ceil(ctx.measureText(text).width) + 12;
+    const ph = 16;
+    roundRectPath(ctx, x, y, pw, ph, 8);
+    ctx.fillStyle = tokens.isLight ? 'rgba(15, 23, 42, 0.76)' : 'rgba(9, 14, 28, 0.78)';
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(56, 189, 248, 0.35)';
+    ctx.lineWidth = 0.9;
+    ctx.stroke();
+    ctx.fillStyle = '#bae6fd';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(text, x + pw * 0.5, y + 8.5);
+    ctx.restore();
+  }
+
+  /**
+   * Attaches unified Mouse + Smart Mobile Touch 3D Orbit, Pinch/Wheel Zoom, Double-Tap Reset,
+   * and <6px Tap-to-Rewire interaction to a canvas without trapping vertical page scroll!
+   */
+  function attach3DOrbitController(canvas, cam, opts = {}) {
+    if (!canvas) return () => {};
+    const isEnabled = opts.isEnabled || (() => true);
+    const onCameraChange = opts.onCameraChange || (() => {});
+    const onTap = opts.onTap || null;
+    const onHover = opts.onHover || null;
+    const onLeave = opts.onLeave || null;
+
+    let mouseDown = false;
+    let startX = 0;
+    let startY = 0;
+    let lastX = 0;
+    let lastY = 0;
+    let movedDist = 0;
+
+    // Touch state
+    let touchMode = 'none'; // 'undecided' | 'orbit' | 'scroll' | 'pinch'
+    let pinchDist0 = 0;
+    let pinchZoom0 = 1.0;
+    let lastTapMs = 0;
+
+    const pauseAutoSpin = () => {
+      const nowS = ((typeof performance !== 'undefined' && performance.now) ? performance.now() : Date.now()) * 0.001;
+      cam.userInteractedUntil = nowS + 4.0;
+    };
+
+    const onMouseDown = (ev) => {
+      if (!isEnabled() || ev.button !== 0) return;
+      mouseDown = true;
+      cam.isDragging = true;
+      startX = lastX = ev.clientX;
+      startY = lastY = ev.clientY;
+      movedDist = 0;
+      pauseAutoSpin();
+    };
+
+    const onMouseMove = (ev) => {
+      if (mouseDown && isEnabled()) {
+        const dx = ev.clientX - lastX;
+        const dy = ev.clientY - lastY;
+        lastX = ev.clientX;
+        lastY = ev.clientY;
+        movedDist = Math.hypot(ev.clientX - startX, ev.clientY - startY);
+        if (movedDist > 2) {
+          cam.targetYaw += dx * 0.011;
+          cam.targetPitch = clamp(cam.targetPitch + dy * 0.009, 0.16, 1.32);
+          pauseAutoSpin();
+          onCameraChange();
+        }
+        return;
+      }
+      if (onHover) onHover(ev.clientX, ev.clientY);
+    };
+
+    const onMouseUp = (ev) => {
+      if (!mouseDown) return;
+      mouseDown = false;
+      cam.isDragging = false;
+      const dist = Math.hypot(ev.clientX - startX, ev.clientY - startY);
+      if (dist < 6 && onTap) {
+        onTap(ev.clientX, ev.clientY);
+      }
+    };
+
+    const onDblClick = () => {
+      if (!isEnabled()) return;
+      cam.reset();
+      onCameraChange();
+    };
+
+    const onWheel = (ev) => {
+      if (!isEnabled()) return;
+      // Only zoom when pointer is actively over canvas and user scrolls intentionally with ctrl/pinch or moderate delta
+      if (Math.abs(ev.deltaY) > 0) {
+        ev.preventDefault();
+        const factor = ev.deltaY > 0 ? 0.93 : 1.075;
+        cam.targetZoom = clamp(cam.targetZoom * factor, 0.75, 1.60);
+        pauseAutoSpin();
+        onCameraChange();
+      }
+    };
+
+    const onTouchStart = (ev) => {
+      if (!isEnabled()) return;
+      if (ev.touches.length === 2) {
+        touchMode = 'pinch';
+        cam.isDragging = true;
+        const dx = ev.touches[0].clientX - ev.touches[1].clientX;
+        const dy = ev.touches[0].clientY - ev.touches[1].clientY;
+        pinchDist0 = Math.max(12, Math.hypot(dx, dy));
+        pinchZoom0 = cam.targetZoom;
+        pauseAutoSpin();
+        ev.preventDefault();
+      } else if (ev.touches.length === 1) {
+        const t = ev.touches[0];
+        startX = lastX = t.clientX;
+        startY = lastY = t.clientY;
+        movedDist = 0;
+        touchMode = 'undecided';
+      }
+    };
+
+    const onTouchMove = (ev) => {
+      if (!isEnabled()) return;
+      if (touchMode === 'pinch' && ev.touches.length === 2) {
+        const dx = ev.touches[0].clientX - ev.touches[1].clientX;
+        const dy = ev.touches[0].clientY - ev.touches[1].clientY;
+        const dist = Math.max(12, Math.hypot(dx, dy));
+        cam.targetZoom = clamp(pinchZoom0 * (dist / pinchDist0), 0.75, 1.60);
+        pauseAutoSpin();
+        onCameraChange();
+        ev.preventDefault();
+        return;
+      }
+      if (ev.touches.length !== 1 || touchMode === 'scroll') return;
+
+      const t = ev.touches[0];
+      const totalDx = t.clientX - startX;
+      const totalDy = t.clientY - startY;
+      movedDist = Math.hypot(totalDx, totalDy);
+
+      if (touchMode === 'undecided' && movedDist >= 6) {
+        // Smart mobile gesture discrimination:
+        // Steep vertical swipe -> let browser scroll page smoothly! Horizontal/diagonal drag -> 3D orbit!
+        if (Math.abs(totalDy) > Math.abs(totalDx) * 1.45) {
+          touchMode = 'scroll';
+          cam.isDragging = false;
+          return;
+        }
+        touchMode = 'orbit';
+        cam.isDragging = true;
+      }
+
+      if (touchMode === 'orbit') {
+        const dx = t.clientX - lastX;
+        const dy = t.clientY - lastY;
+        lastX = t.clientX;
+        lastY = t.clientY;
+        cam.targetYaw += dx * 0.0125;
+        cam.targetPitch = clamp(cam.targetPitch + dy * 0.0095, 0.16, 1.32);
+        pauseAutoSpin();
+        onCameraChange();
+        ev.preventDefault();
+      }
+    };
+
+    const onTouchEnd = (ev) => {
+      if (!isEnabled()) return;
+      cam.isDragging = false;
+      if (touchMode !== 'scroll' && touchMode !== 'pinch' && movedDist < 6 && ev.changedTouches.length === 1) {
+        const t = ev.changedTouches[0];
+        const now = Date.now();
+        if (now - lastTapMs < 290) {
+          // Double-tap resets 3D camera!
+          cam.reset();
+          onCameraChange();
+          lastTapMs = 0;
+        } else {
+          lastTapMs = now;
+          if (onTap) onTap(t.clientX, t.clientY);
+        }
+      }
+      if (ev.touches.length === 0) touchMode = 'none';
+    };
+
+    const onMouseLeave = () => {
+      if (onLeave) onLeave();
+    };
+
+    canvas.addEventListener('mousedown', onMouseDown);
+    if (typeof window !== 'undefined') {
+      window.addEventListener('mousemove', onMouseMove);
+      window.addEventListener('mouseup', onMouseUp);
+    } else {
+      canvas.addEventListener('mousemove', onMouseMove);
+      canvas.addEventListener('mouseup', onMouseUp);
+    }
+    canvas.addEventListener('mouseleave', onMouseLeave);
+    canvas.addEventListener('dblclick', onDblClick);
+    canvas.addEventListener('wheel', onWheel, { passive: false });
+    canvas.addEventListener('touchstart', onTouchStart, { passive: false });
+    canvas.addEventListener('touchmove', onTouchMove, { passive: false });
+    canvas.addEventListener('touchend', onTouchEnd);
+
+    return () => {
+      canvas.removeEventListener('mousedown', onMouseDown);
+      if (typeof window !== 'undefined') {
+        window.removeEventListener('mousemove', onMouseMove);
+        window.removeEventListener('mouseup', onMouseUp);
+      } else {
+        canvas.removeEventListener('mousemove', onMouseMove);
+        canvas.removeEventListener('mouseup', onMouseUp);
+      }
+      canvas.removeEventListener('mouseleave', onMouseLeave);
+      canvas.removeEventListener('dblclick', onDblClick);
+      canvas.removeEventListener('wheel', onWheel);
+      canvas.removeEventListener('touchstart', onTouchStart);
+      canvas.removeEventListener('touchmove', onTouchMove);
+      canvas.removeEventListener('touchend', onTouchEnd);
+    };
   }
 
   // ============================================================================

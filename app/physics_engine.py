@@ -382,6 +382,24 @@ def get_flagship_presets() -> List[Dict[str, Any]]:
 _BOOTSTRAP_CACHE: Optional[Dict[str, Any]] = None
 
 
+def _check_lean_zero_sorry(lean_dir: Path = LEAN_DIR) -> bool:
+    """Dynamically verify that no Lean source file contains an active `sorry` placeholder."""
+    if not lean_dir.exists():
+        return False
+    lean_files = sorted(lean_dir.glob("*.lean"))
+    if not lean_files:
+        return False
+    sorry_re = re.compile(r"\bsorry\b")
+    for lean_file in lean_files:
+        text = lean_file.read_text(encoding="utf-8")
+        # Strip block comments (/- ... -/) and single-line comments (-- ...)
+        cleaned = re.sub(r"/-.*?-/", "", text, flags=re.S)
+        cleaned = re.sub(r"--[^\n]*", "", cleaned)
+        if sorry_re.search(cleaned):
+            return False
+    return True
+
+
 def get_bootstrap_payload() -> Dict[str, Any]:
     global _BOOTSTRAP_CACHE
     if _BOOTSTRAP_CACHE is None:
@@ -395,7 +413,7 @@ def get_bootstrap_payload() -> Dict[str, Any]:
                 "total": len(theorems),
                 "theorems": sum(1 for t in theorems if t["kind"] == "theorem"),
                 "lemmas": sum(1 for t in theorems if t["kind"] == "lemma"),
-                "zero_sorry": True,
+                "zero_sorry": _check_lean_zero_sorry(),
             },
         }
     return _BOOTSTRAP_CACHE
@@ -1015,6 +1033,9 @@ def _compute_2d_field_grid(
     lab_opt: np.ndarray,
     G: int,
     grid_res: int,
+    nu_sq: float = 1.0,
+    noise_floor_energy: float = 0.0,
+    coupling_mat: Optional[np.ndarray] = None,
 ) -> Tuple[Dict[str, Any], float, float]:
     """Compute exact 2D expected dB heatmap via O(P * G) Theorem 2.1 domain-field decomposition."""
     res = max(24, min(96, int(grid_res)))
@@ -1029,8 +1050,11 @@ def _compute_2d_field_grid(
 
     # Project d-dimensional unit vectors onto the (x, y, 0, 0) cross-section plane through origin
     u_xy = u_phys[:, :2]  # (N, 2)
-    # Propagation matrix E_prop[p, j] = w_j * exp(-i * k_eff * (x_p * u_{j,x} + y_p * u_{j,y}))
-    E_prop = np.exp(-1j * k_eff * (pts2 @ u_xy.T)) * weights[None, :]  # (P, N)
+    # Propagation matrix E_prop[p, j] = w_j * sum_m C_{m,j} exp(-i * k_eff * (x_p * u_{m,x} + y_p * u_{m,y}))
+    plane_waves = np.exp(-1j * k_eff * (pts2 @ u_xy.T))
+    if coupling_mat is not None:
+        plane_waves = plane_waves @ coupling_mat
+    E_prop = plane_waves * weights[None, :]  # (P, N)
     I_sync = np.abs(np.sum(E_prop, axis=1)) ** 2  # (P,)
 
     g_idx = np.arange(G)
@@ -1039,7 +1063,7 @@ def _compute_2d_field_grid(
         M_dom = (lab[:, None] == g_idx[None, :]).astype(np.complex128)  # (N, G)
         dom_fields = E_prop @ M_dom  # (P, G)
         I_unif = np.sum(np.abs(dom_fields) ** 2, axis=1)
-        return np.maximum(mu_sq * I_sync + char_fac * I_unif, 1e-15)
+        return np.maximum(nu_sq * (mu_sq * I_sync + char_fac * I_unif) + noise_floor_energy, 1e-15)
 
     I_base = expected_intensity(lab_base)
     I_opt = expected_intensity(lab_opt)
@@ -1098,6 +1122,8 @@ def _compute_crossover_curve(
     lab_base: np.ndarray,
     mu_sq: float,
     char_fac: float,
+    nu_sq: float = 1.0,
+    noise_floor_energy: float = 0.0,
 ) -> Dict[str, Any]:
     """Compute Bessel Phase-Transition Crossover Curve across kr in [0.05, 5.0]."""
     kr_vals = np.linspace(0.05, 5.0, 64)
@@ -1154,7 +1180,7 @@ def _compute_crossover_curve(
 
     def to_db(M_mat: np.ndarray) -> List[float]:
         e_unif = np.einsum("kij,ij->k", W_grid, M_mat)
-        e_exp = np.maximum(mu_sq * E_sync_k + char_fac * e_unif, 1e-15)
+        e_exp = np.maximum(nu_sq * (mu_sq * E_sync_k + char_fac * e_unif) + noise_floor_energy, 1e-15)
         return np.round(10.0 * np.log10(e_exp), 3).tolist()
 
     e_bank_unif = np.einsum("kij,bij->kb", W_grid, M_stack)  # (K, B)
@@ -1164,7 +1190,7 @@ def _compute_crossover_curve(
         opt_curve_db = to_db(M_act)
     else:
         e_env_unif = np.min(e_bank_unif, axis=1)
-        e_env_exp = np.maximum(mu_sq * E_sync_k + char_fac * e_env_unif, 1e-15)
+        e_env_exp = np.maximum(nu_sq * (mu_sq * E_sync_k + char_fac * e_env_unif) + noise_floor_energy, 1e-15)
         opt_curve_db = np.round(10.0 * np.log10(e_env_exp), 3).tolist()
 
     # Detect exact topological phase transitions along [0.05, 5.0]
@@ -1217,11 +1243,21 @@ def _compute_tolerance_audit_gain_db(
     lab_opt: np.ndarray,
     gain_tol: float,
     pos_tol_mm: float,
+    nominal_base_db: float,
+    nominal_opt_db: float,
     nominal_gain_db: float,
-) -> float:
-    """Vectorized 64-trial Monte Carlo manufacturing tolerance audit (gain & placement error)."""
+    nu_sq: float = 1.0,
+    noise_floor_energy: float = 0.0,
+    coupling_mat: Optional[np.ndarray] = None,
+) -> Tuple[float, float, float]:
+    """Vectorized 64-trial Monte Carlo manufacturing tolerance audit (gain & placement error).
+
+    Consistently incorporates independent per-channel jitter (`nu_sq`), additive Dirty Lab
+    noise floors (`noise_floor_energy`), and mutual coupling (`coupling_mat`) so that
+    `baseline_leakage_db - optimal_leakage_db == gain_db` always holds.
+    """
     if gain_tol <= 1e-9 and pos_tol_mm <= 1e-9:
-        return nominal_gain_db
+        return nominal_base_db, nominal_opt_db, nominal_gain_db
 
     # Accept either fractional (0.03 = 3%) or percentage (3.0 = 3%) input smoothly
     gain_frac = (gain_tol / 100.0) if gain_tol > 0.5 else float(gain_tol)
@@ -1241,6 +1277,8 @@ def _compute_tolerance_audit_gain_db(
     diff = u_pert[:, :, None, :] - u_pert[:, None, :, :]
     d_mc = np.linalg.norm(diff, axis=-1)  # (T, N, N)
     K_mc = kernel_matrix_for_geometry(geometry, kr, d_mc)
+    if coupling_mat is not None:
+        K_mc = np.real(np.einsum("ai,tij,jb->tab", coupling_mat.conj().T, K_mc, coupling_mat))
     W_mc = K_mc * (a_pert[:, :, None] * a_pert[:, None, :])  # (T, N, N)
 
     M_base = (lab_base[:, None] == lab_base[None, :]).astype(float)
@@ -1248,9 +1286,14 @@ def _compute_tolerance_audit_gain_db(
     C_base = mu_sq + char_fac * M_base
     C_opt = mu_sq + char_fac * M_opt
 
-    e_base = float(np.mean(np.einsum("tij,ij->t", W_mc, C_base)))
-    e_opt = float(np.mean(np.einsum("tij,ij->t", W_mc, C_opt)))
-    return float(10.0 * np.log10(max(e_base, 1e-15) / max(e_opt, 1e-15)))
+    e_base_raw = float(np.mean(np.einsum("tij,ij->t", W_mc, C_base)))
+    e_opt_raw = float(np.mean(np.einsum("tij,ij->t", W_mc, C_opt)))
+    e_base = max(nu_sq * e_base_raw + noise_floor_energy, 1e-15)
+    e_opt = max(nu_sq * e_opt_raw + noise_floor_energy, 1e-15)
+    tol_base_db = float(10.0 * np.log10(e_base))
+    tol_opt_db = float(10.0 * np.log10(e_opt))
+    tol_gain_db = float(tol_base_db - tol_opt_db)
+    return tol_base_db, tol_opt_db, tol_gain_db
 
 
 def optimize_array(params: Dict[str, Any]) -> Dict[str, Any]:
@@ -1276,18 +1319,44 @@ def optimize_array(params: Dict[str, Any]) -> Dict[str, Any]:
     manual_assignment = params.get("manual_assignment")
     gain_tol = float(max(0.0, float(params.get("gain_tol", 0.0))))
     pos_tol_mm = float(max(0.0, float(params.get("pos_tol_mm", 0.0))))
+    indep_phase_deg = float(max(0.0, min(45.0, float(params.get("indep_phase_deg", 0.0)))))
+    coupling_strength = float(max(0.0, min(0.50, float(params.get("coupling_strength", 0.0)))))
+    multipath_rho = float(max(0.0, min(0.95, float(params.get("multipath_rho", 0.0)))))
     grid_res = int(params.get("grid_res", 56))
 
+    stress_active = bool(
+        indep_phase_deg > 1e-6
+        or coupling_strength > 1e-6
+        or multipath_rho > 1e-6
+        or gain_tol > 1e-6
+        or pos_tol_mm > 1e-6
+    )
+
     mu_sq, char_fac = characteristic_factor(sigma_deg, distribution)
+    nu_sq = float(math.exp(-(math.radians(indep_phase_deg) ** 2))) if indep_phase_deg > 1e-9 else 1.0
 
     weights = signs.astype(float) / float(N)
     dmat = np.linalg.norm(u_phys[:, None, :] - u_phys[None, :, :], axis=-1)
-    K_mat = kernel_matrix_for_geometry(geometry, kr, dmat)
-    W_mat = K_mat * np.outer(weights, weights)
+    K_ideal = kernel_matrix_for_geometry(geometry, kr, dmat)
+    W_ideal = K_ideal * np.outer(weights, weights)
+
+    # Mutual coupling crosstalk matrix C_jk = delta_jk + coupling * exp(i * kr_elem * d_jk) / (1 + 2 * d_jk)
+    coupling_mat: Optional[np.ndarray] = None
+    if coupling_strength > 1e-9:
+        kr_elem = max(1.35, kr * 2.1)
+        off_mask = 1.0 - np.eye(N)
+        port_asym = 1.0 + 0.10 * np.cos(2.0 * pi * np.arange(N) / N + 0.65)
+        coupling_mat = np.eye(N, dtype=np.complex128) + off_mask * (
+            coupling_strength * port_asym[:, None] * np.exp(1j * kr_elem * dmat) / (1.0 + 2.0 * dmat)
+        )
+        K_eff = coupling_mat.conj().T @ K_ideal @ coupling_mat
+        W_mat = np.real(K_eff * np.outer(weights, weights))
+    else:
+        W_mat = W_ideal
 
     lab_base = build_baseline_assignment(N, G)
 
-    # Dispatch topology solver
+    # Dispatch topology solver (co-designs directly on W_mat when coupling is active)
     if solver_req == "manual" or (
         manual_assignment is not None
         and isinstance(manual_assignment, list)
@@ -1306,12 +1375,32 @@ def optimize_array(params: Dict[str, Any]) -> Dict[str, Any]:
     else:
         raise ValueError(f"Unsupported solver '{solver_req}'. Expected cpsat, sinkhorn, or manual.")
 
+    # Clean 0-imperfection reference gain for the active assignment
+    E_sync_ideal = float(np.sum(W_ideal))
+    E_unif_base_ideal = float(np.sum(W_ideal * (lab_base[:, None] == lab_base[None, :])))
+    E_unif_opt_ideal = float(np.sum(W_ideal * (lab_opt[:, None] == lab_opt[None, :])))
+    E_ideal_base = max(mu_sq * E_sync_ideal + char_fac * E_unif_base_ideal, 1e-15)
+    E_ideal_opt = max(mu_sq * E_sync_ideal + char_fac * E_unif_opt_ideal, 1e-15)
+    ideal_gain_db = float(10.0 * math.log10(E_ideal_base / E_ideal_opt))
+
+    # Realistic Dirty Lab noise floors:
+    # 1) Uncorrelated per-channel PLL/thermal phase jitter floor (1 - |char_eps|^2) * Tr(W)
+    indep_floor = (1.0 - nu_sq) * max(float(np.trace(W_mat)), 1.0 / float(N))
+    # 2) Diffuse room multipath / reverberation floor scaling image-like scattered power
+    reverb_floor = (
+        (0.0045 * (multipath_rho ** 2) / max(0.20, 1.0 - 0.60 * (multipath_rho ** 2))) / float(N)
+        if multipath_rho > 1e-9
+        else 0.0
+    )
+    total_noise_floor = indep_floor + reverb_floor
+    noise_floor_db = float(10.0 * math.log10(total_noise_floor)) if total_noise_floor > 1e-15 else -90.0
+
     E_sync = float(np.sum(W_mat))
     E_unif_base = float(np.sum(W_mat * (lab_base[:, None] == lab_base[None, :])))
     E_unif_opt = float(np.sum(W_mat * (lab_opt[:, None] == lab_opt[None, :])))
 
-    E_exp_base = max(mu_sq * E_sync + char_fac * E_unif_base, 1e-15)
-    E_exp_opt = max(mu_sq * E_sync + char_fac * E_unif_opt, 1e-15)
+    E_exp_base = max(nu_sq * (mu_sq * E_sync + char_fac * E_unif_base) + total_noise_floor, 1e-15)
+    E_exp_opt = max(nu_sq * (mu_sq * E_sync + char_fac * E_unif_opt) + total_noise_floor, 1e-15)
 
     base_db = float(10.0 * np.log10(E_exp_base))
     opt_db = float(10.0 * np.log10(E_exp_opt))
@@ -1331,6 +1420,9 @@ def optimize_array(params: Dict[str, Any]) -> Dict[str, Any]:
         lab_opt=lab_opt,
         G=G,
         grid_res=grid_res,
+        nu_sq=nu_sq,
+        noise_floor_energy=total_noise_floor,
+        coupling_mat=coupling_mat,
     )
 
     crossover_curve = _compute_crossover_curve(
@@ -1347,9 +1439,11 @@ def optimize_array(params: Dict[str, Any]) -> Dict[str, Any]:
         lab_base=lab_base,
         mu_sq=mu_sq,
         char_fac=char_fac,
+        nu_sq=nu_sq,
+        noise_floor_energy=total_noise_floor,
     )
 
-    tol_gain_db = _compute_tolerance_audit_gain_db(
+    tol_base_db, tol_opt_db, tol_gain_db = _compute_tolerance_audit_gain_db(
         geometry=geometry,
         u_phys=u_phys,
         signs=signs,
@@ -1360,8 +1454,17 @@ def optimize_array(params: Dict[str, Any]) -> Dict[str, Any]:
         lab_opt=lab_opt,
         gain_tol=gain_tol,
         pos_tol_mm=pos_tol_mm,
+        nominal_base_db=base_db,
+        nominal_opt_db=opt_db,
         nominal_gain_db=gain_db,
+        nu_sq=nu_sq,
+        noise_floor_energy=total_noise_floor,
+        coupling_mat=coupling_mat,
     )
+    if gain_tol > 1e-6 or pos_tol_mm > 1e-6:
+        base_db = float(tol_base_db)
+        opt_db = float(tol_opt_db)
+        gain_db = float(tol_gain_db)
 
     emitters = [
         {
@@ -1385,6 +1488,11 @@ def optimize_array(params: Dict[str, Any]) -> Dict[str, Any]:
         "sigma_deg": sigma_deg,
         "distribution": distribution,
         "geometry": geometry,
+        "indep_phase_deg": indep_phase_deg,
+        "coupling_strength": coupling_strength,
+        "multipath_rho": multipath_rho,
+        "gain_tol": gain_tol,
+        "pos_tol_mm": pos_tol_mm,
         "emitters": emitters,
         "baseline_assignment": lab_base.tolist(),
         "optimal_assignment": lab_opt.tolist(),
@@ -1394,6 +1502,9 @@ def optimize_array(params: Dict[str, Any]) -> Dict[str, Any]:
             "baseline_leakage_db": round(base_db, 3),
             "optimal_leakage_db": round(opt_db, 3),
             "gain_db": round(gain_db, 3),
+            "ideal_gain_db": round(ideal_gain_db, 3),
+            "noise_floor_db": round(noise_floor_db, 3),
+            "stress_active": stress_active,
             "quiet_zone_mean_baseline_db": round(qz_base_db, 3),
             "quiet_zone_mean_optimal_db": round(qz_opt_db, 3),
             "tolerance_gain_db": round(tol_gain_db, 3),
@@ -1419,7 +1530,11 @@ def simulate_hifu(params: Dict[str, Any]) -> Dict[str, Any]:
     oar_offset_mm = float(max(5.5, min(26.0, float(params.get("oar_offset_mm", 12.0)))))
     allow_asymmetric = bool(params.get("allow_asymmetric", True))
     freq_mhz = float(max(0.25, min(3.0, float(params.get("freq_mhz", 1.0)))))
+    tissue_aberration_deg = float(max(0.0, min(60.0, float(params.get("tissue_aberration_deg", 0.0)))))
+    breathing_motion_mm = float(max(0.0, min(8.0, float(params.get("breathing_motion_mm", 0.0)))))
+    manual_assignment = params.get("manual_assignment")
     grid_res = max(24, min(96, int(params.get("grid_res", 56))))
+    stress_active = bool(tissue_aberration_deg > 1e-6 or breathing_motion_mm > 1e-6)
 
     oar_radius_mm = 4.5
     extent_mm = 30.0
@@ -1498,24 +1613,59 @@ def simulate_hifu(params: Dict[str, Any]) -> Dict[str, Any]:
         pos_idx += sz
 
     # TopoNull co-designed driver partition minimizing OAR energy W_eff_oar
-    lab_opt, _ = solve_potts_local(W_eff_oar, G, allow_asymmetric=allow_asymmetric, n_restarts=28, seed=42)
+    if manual_assignment is not None and isinstance(manual_assignment, list) and len(manual_assignment) == N:
+        lab_opt = np.clip(np.array(manual_assignment, dtype=int), 0, G - 1)
+    else:
+        lab_opt, _ = solve_potts_local(W_eff_oar, G, allow_asymmetric=allow_asymmetric, n_restarts=28, seed=42)
 
     mu_sq = float(math.exp(-(math.radians(sigma_deg) ** 2)))
     char_fac = 1.0 - mu_sq
 
-    def eval_region(W_reg: np.ndarray, lab: np.ndarray) -> float:
+    def eval_region(W_reg: np.ndarray, lab: np.ndarray, nu_tis: float = 1.0) -> float:
         e_sync = float(np.sum(W_reg))
         e_unif = float(np.sum(W_reg * (lab[:, None] == lab[None, :])))
-        return max(mu_sq * e_sync + char_fac * e_unif, 1e-15)
+        e_diag = float(np.trace(W_reg))
+        return max(nu_tis * (mu_sq * e_sync + char_fac * e_unif) + (1.0 - nu_tis) * e_diag, 1e-15)
 
-    tum_opt = eval_region(W_eff_tum, lab_opt)
-    oar_base = eval_region(W_eff_oar, lab_base)
-    oar_opt = eval_region(W_eff_oar, lab_opt)
+    # Clean 0-imperfection reference OAR shielding gain
+    ideal_oar_base = eval_region(W_eff_oar, lab_base, 1.0)
+    ideal_oar_opt = eval_region(W_eff_oar, lab_opt, 1.0)
+    ideal_oar_gain_db = float(10.0 * np.log10(ideal_oar_base) - 10.0 * np.log10(ideal_oar_opt))
 
-    # Normalize dB relative to Tumor focal peak = 0.0 dB (or absolute focal intensity in dB)
-    # Wait: tumor_peak_db near 0 dB (e.g. -0.9 dB relative to ideal all-in-phase, or 0.0 dB normalized):
-    # Reporting absolute array-normalized dB makes tumor_peak_db ~ -0.9 dB, optimal_oar_db ~ -34 dB,
-    # tumor_to_oar_contrast_db = tumor_peak_db - optimal_oar_db ~ +33 dB!
+    # Clinical tissue phase aberration (spatially correlated skull/adipose phase screen + fine-scale scatter)
+    if tissue_aberration_deg > 1e-6:
+        aberr_rad = math.radians(tissue_aberration_deg)
+        screen_phase = aberr_rad * (
+            0.70 * np.sin(2.1 * U_disp[:, 0] + 1.4 * U_disp[:, 1])
+            + 0.45 * np.cos(2.7 * U_disp[:, 1] - 1.1 * U_disp[:, 2])
+        )
+        w_eval = w_clin * np.exp(1j * screen_phase)
+        nu_tis_sq = float(math.exp(-0.22 * (aberr_rad ** 2)))
+    else:
+        w_eval = w_clin
+        nu_tis_sq = 1.0
+
+    # Respiratory organ motion averaging OAR exposure across oar_offset_mm +- breathing_motion_mm
+    if breathing_motion_mm > 1e-6:
+        breath_shifts = breathing_motion_mm * np.array([-1.0, -0.55, 0.0, 0.55, 1.0])
+        breath_weights = np.array([0.24, 0.19, 0.14, 0.19, 0.24])
+        W_oar_motion = np.zeros((N, N), dtype=np.complex128)
+        base_offsets = oar_pts_arr - np.array([[oar_offset_mm, 0.0, 0.0]])
+        for sh, wt_b in zip(breath_shifts, breath_weights):
+            shifted_pts = base_offsets + np.array([[oar_offset_mm + float(sh), 0.0, 0.0]])
+            H_sh = green_transfer(shifted_pts)
+            W_oar_motion += wt_b * ((H_sh.conj().T @ H_sh) / float(len(shifted_pts)))
+        W_oar_eval_mat = W_oar_motion
+    else:
+        W_oar_eval_mat = W_oar_mat
+
+    W_eval_oar = np.real(np.outer(w_eval.conj(), w_eval) * W_oar_eval_mat)
+    W_eval_tum = np.real(np.outer(w_eval.conj(), w_eval) * W_tum_mat)
+
+    tum_opt = eval_region(W_eval_tum, lab_opt, nu_tis_sq)
+    oar_base = eval_region(W_eval_oar, lab_base, nu_tis_sq)
+    oar_opt = eval_region(W_eval_oar, lab_opt, nu_tis_sq)
+
     tumor_peak_db = float(10.0 * np.log10(tum_opt))
     baseline_oar_db = float(10.0 * np.log10(oar_base))
     optimal_oar_db = float(10.0 * np.log10(oar_opt))
@@ -1533,8 +1683,9 @@ def simulate_hifu(params: Dict[str, Any]) -> Dict[str, Any]:
     coords_mm = np.linspace(-extent_mm, extent_mm, grid_res)
     gx, gy = np.meshgrid(coords_mm, coords_mm)
     slice_pts = np.column_stack([gx.ravel(), gy.ravel(), np.zeros(grid_res * grid_res)])
-    H_slice = green_transfer(slice_pts) * w_clin[None, :]  # (P, N)
+    H_slice = green_transfer(slice_pts) * w_eval[None, :]  # (P, N)
     I_sync_slice = np.abs(np.sum(H_slice, axis=1)) ** 2
+    I_diag_slice = np.sum(np.abs(H_slice) ** 2, axis=1)
 
     g_idx = np.arange(G)
 
@@ -1542,7 +1693,7 @@ def simulate_hifu(params: Dict[str, Any]) -> Dict[str, Any]:
         M_dom = (lab[:, None] == g_idx[None, :]).astype(np.complex128)
         dom_f = H_slice @ M_dom
         I_unif = np.sum(np.abs(dom_f) ** 2, axis=1)
-        I_tot = np.maximum(mu_sq * I_sync_slice + char_fac * I_unif, 1e-15)
+        I_tot = np.maximum(nu_tis_sq * (mu_sq * I_sync_slice + char_fac * I_unif) + (1.0 - nu_tis_sq) * I_diag_slice, 1e-15)
         return np.round((10.0 * np.log10(I_tot)).reshape(grid_res, grid_res), 2).tolist()
 
     phase_deg_arr = np.mod(np.rad2deg(th_clin), 360.0)
@@ -1565,6 +1716,8 @@ def simulate_hifu(params: Dict[str, Any]) -> Dict[str, Any]:
         "G": G,
         "sigma_deg": sigma_deg,
         "freq_mhz": freq_mhz,
+        "tissue_aberration_deg": tissue_aberration_deg,
+        "breathing_motion_mm": breathing_motion_mm,
         "emitters": emitters,
         "baseline_assignment": lab_base.tolist(),
         "optimal_assignment": lab_opt.tolist(),
@@ -1574,8 +1727,12 @@ def simulate_hifu(params: Dict[str, Any]) -> Dict[str, Any]:
             "baseline_oar_db": round(baseline_oar_db, 3),
             "optimal_oar_db": round(optimal_oar_db, 3),
             "oar_shielding_gain_db": round(oar_gain_db, 3),
+            "ideal_oar_shielding_gain_db": round(ideal_oar_gain_db, 3),
             "tumor_to_oar_contrast_db": round(contrast_db, 3),
             "thermal_safety_status": safety_status,
+            "tissue_aberration_deg": round(tissue_aberration_deg, 3),
+            "breathing_motion_mm": round(breathing_motion_mm, 3),
+            "stress_active": stress_active,
             "solve_time_ms": solve_time_ms,
         },
         "slice_grid": {
@@ -1826,7 +1983,11 @@ def simulate_quantum(params: Dict[str, Any]) -> Dict[str, Any]:
     dephasing_p = float(max(0.0, min(1.0, float(params.get("dephasing_p", 0.35)))))
     a_over_lambda = float(max(0.03, min(0.50, float(params.get("lattice_a_over_lambda", 0.08)))))
     allow_asymmetric = bool(params.get("allow_asymmetric", True))
+    t1_t2_decay = float(max(0.0, min(0.80, float(params.get("t1_t2_decay", 0.0)))))
+    zz_crosstalk = float(max(0.0, min(0.60, float(params.get("zz_crosstalk", 0.0)))))
+    readout_err = float(max(0.0, min(0.25, float(params.get("readout_err", 0.0)))))
     manual_assignment = params.get("manual_assignment")
+    stress_active = bool(t1_t2_decay > 1e-6 or zz_crosstalk > 1e-6 or readout_err > 1e-6)
 
     # Rotated ring angles for Dipole-GHZ Ramsey (matches ibm_quantum_hardware_experiment.py & ibm_fez QPU!)
     if mode == "dfs_ramsey":
@@ -1886,9 +2047,14 @@ def simulate_quantum(params: Dict[str, Any]) -> Dict[str, Any]:
     else:
         dfs_locked = bool(non_empty_all and max_centroid_norm < 1e-5)
 
-    # 1) Exact QFI retention % at active dephasing_p
+    # 1) Exact QFI retention % at active dephasing_p + local NISQ imperfections
     mu_abs_qfi = max(0.0, 1.0 - dephasing_p)
-    qfi_ret_pct = exact_qfi_ring_retention_pct(u_xy, lab_active, G, mu_abs_qfi)
+    qfi_nisq_factor = (
+        max(0.02, (1.0 - 0.72 * t1_t2_decay) ** 2)
+        * math.exp(-0.35 * N * (zz_crosstalk ** 2))
+        * max(0.02, (1.0 - 2.0 * readout_err) ** 2)
+    )
+    qfi_ret_pct = exact_qfi_ring_retention_pct(u_xy, lab_active, G, mu_abs_qfi) * qfi_nisq_factor
 
     # 2) Dipole-GHZ Ramsey Parity CFI (calibrated to real IBM `ibm_fez` Heron r2 data for N=4,6,8, G=2)
     delta_H = float(np.sum(np.abs(np.cos(th))))
@@ -1908,7 +2074,18 @@ def simulate_quantum(params: Dict[str, Any]) -> Dict[str, Any]:
     else:
         v_base_hw = v_base_model
 
-    def ramsey_vis_and_cfi(lab: np.ndarray, qpu_part_override: Optional[str] = None) -> Tuple[float, float]:
+    # Realistic NISQ stress envelope: T1/T2 damping * nearest-neighbor ZZ crosstalk * SPAM (1 - 2*p_ro)^N
+    nisq_vis_factor = (
+        max(0.05, (1.0 - t1_t2_decay) ** (0.38 * N))
+        * math.exp(-0.45 * N * (zz_crosstalk ** 2))
+        * max(0.02, (1.0 - 2.0 * readout_err) ** N)
+    )
+
+    def ramsey_vis_and_cfi(
+        lab: np.ndarray,
+        qpu_part_override: Optional[str] = None,
+        extra_vis_scale: float = 1.0,
+    ) -> Tuple[float, float]:
         s_sq = sum(float(np.sum(signs[lab == g])) ** 2 for g in range(G))
         atten = math.exp(-0.5 * s_sq * (sigma_rad ** 2))
         if has_qpu_match and qpu_part_override and qpu_part_override in qpu_data[n_qpu_key]["partitions"]:
@@ -1917,9 +2094,9 @@ def simulate_quantum(params: Dict[str, Any]) -> Dict[str, Any]:
             att15 = math.exp(-0.5 * s_sq * (sig15 ** 2))
             v_15 = float(qpu_data[n_qpu_key]["partitions"][qpu_part_override]["fitted_visibility"])
             v0 = min(1.0, v_15 / max(att15, 1e-6))
-            vis = v0 * atten
+            vis = v0 * atten * extra_vis_scale
         else:
-            vis = v_base_hw * atten
+            vis = v_base_hw * atten * extra_vis_scale
         return vis, float((vis * delta_H) ** 2)
 
     # Identify if active/balanced/contiguous match exact ibm_fez hardware partitions
@@ -1943,17 +2120,22 @@ def simulate_quantum(params: Dict[str, Any]) -> Dict[str, Any]:
                 opt_qpu_key = dfs_key
             bal_qpu_key = dfs_key
 
-    vis_opt, optimal_cfi = ramsey_vis_and_cfi(lab_active, opt_qpu_key)
-    vis_bal, balanced_cfi = ramsey_vis_and_cfi(lab_bal, bal_qpu_key)
-    vis_con, contiguous_cfi = ramsey_vis_and_cfi(lab_contig, con_qpu_key)
+    _, ideal_cfi = ramsey_vis_and_cfi(lab_active, opt_qpu_key, 1.0)
+    vis_opt, optimal_cfi = ramsey_vis_and_cfi(lab_active, opt_qpu_key, nisq_vis_factor)
+    vis_bal, balanced_cfi = ramsey_vis_and_cfi(lab_bal, bal_qpu_key, nisq_vis_factor)
+    vis_con, contiguous_cfi = ramsey_vis_and_cfi(lab_contig, con_qpu_key, nisq_vis_factor)
 
     # 3) 3D Maxwell Vector-QED 1-photon & 2-photon full non-Hermitian lifetimes
-    tau_1p_opt, tau_2p_opt, tau_1p_base = _compute_qed_1p_and_2p_taus(
+    tau_1p_raw, tau_2p_raw, tau_1p_base_raw = _compute_qed_1p_and_2p_taus(
         u_xy=u_xy,
         a_over_lambda=a_over_lambda,
         lab_opt=lab_active,
         lab_base=lab_contig,
     )
+    gamma_nonrad = 0.06 * t1_t2_decay + 0.04 * zz_crosstalk
+    tau_1p_opt = 1.0 / (1.0 / max(tau_1p_raw, 1e-9) + gamma_nonrad)
+    tau_2p_opt = 1.0 / (1.0 / max(tau_2p_raw, 1e-9) + 2.0 * gamma_nonrad)
+    tau_1p_base = 1.0 / (1.0 / max(tau_1p_base_raw, 1e-9) + gamma_nonrad)
 
     # 4) Mode-specific scientific chart + IBM `ibm_fez` QPU overlay
     ibm_qpu_overlay: Optional[Dict[str, Any]] = None
@@ -2051,9 +2233,9 @@ def simulate_quantum(params: Dict[str, Any]) -> Dict[str, Any]:
     elif mode == "qfi_centroid":
         p_grid = np.linspace(0.0, 0.98, 25)
         series = {
-            "TopoNull Optimal": [round(exact_qfi_ring_retention_pct(u_xy, lab_active, G, 1.0 - float(pv)), 3) for pv in p_grid],
-            "Balanced Baseline": [round(exact_qfi_ring_retention_pct(u_xy, lab_bal, G, 1.0 - float(pv)), 3) for pv in p_grid],
-            "Contiguous Halves": [round(exact_qfi_ring_retention_pct(u_xy, lab_contig, G, 1.0 - float(pv)), 3) for pv in p_grid],
+            "TopoNull Optimal": [round(exact_qfi_ring_retention_pct(u_xy, lab_active, G, 1.0 - float(pv)) * qfi_nisq_factor, 3) for pv in p_grid],
+            "Balanced Baseline": [round(exact_qfi_ring_retention_pct(u_xy, lab_bal, G, 1.0 - float(pv)) * qfi_nisq_factor, 3) for pv in p_grid],
+            "Contiguous Halves": [round(exact_qfi_ring_retention_pct(u_xy, lab_contig, G, 1.0 - float(pv)) * qfi_nisq_factor, 3) for pv in p_grid],
         }
         chart = {
             "x_label": "Collective Dephasing Strength p",
@@ -2077,9 +2259,9 @@ def simulate_quantum(params: Dict[str, Any]) -> Dict[str, Any]:
         for av in a_grid:
             kR_v = pi * float(av) / sin_pi_n
             W_v = qed_vector_kernel_z(kR_v * dist) * psi_outer
-            opt_taus.append(round(1.0 / max(float(np.sum(W_v * M_act)), 1e-12), 3))
-            bal_taus.append(round(1.0 / max(float(np.sum(W_v * M_bal)), 1e-12), 3))
-            con_taus.append(round(1.0 / max(float(np.sum(W_v * M_con)), 1e-12), 3))
+            opt_taus.append(round(1.0 / max(float(np.sum(W_v * M_act)) + gamma_nonrad, 1e-12), 3))
+            bal_taus.append(round(1.0 / max(float(np.sum(W_v * M_bal)) + gamma_nonrad, 1e-12), 3))
+            con_taus.append(round(1.0 / max(float(np.sum(W_v * M_con)) + gamma_nonrad, 1e-12), 3))
 
         chart = {
             "x_label": "Atomic Ring Lattice Spacing a / lambda",
@@ -2108,6 +2290,12 @@ def simulate_quantum(params: Dict[str, Any]) -> Dict[str, Any]:
         "N": N,
         "G": G,
         "mode": mode,
+        "sigma_deg": sigma_deg,
+        "dephasing_p": dephasing_p,
+        "lattice_a_over_lambda": a_over_lambda,
+        "t1_t2_decay": t1_t2_decay,
+        "zz_crosstalk": zz_crosstalk,
+        "readout_err": readout_err,
         "qubits": qubits,
         "optimal_assignment": lab_active.tolist(),
         "group_sizes": [int(np.sum(lab_active == g)) for g in range(G)],
@@ -2115,6 +2303,7 @@ def simulate_quantum(params: Dict[str, Any]) -> Dict[str, Any]:
         "dfs_locked": dfs_locked,
         "metrics": {
             "qfi_retention_pct": round(qfi_ret_pct, 3),
+            "ideal_cfi": round(ideal_cfi, 3),
             "optimal_cfi": round(optimal_cfi, 3),
             "balanced_cfi": round(balanced_cfi, 3),
             "contiguous_cfi": round(contiguous_cfi, 3),
@@ -2122,6 +2311,7 @@ def simulate_quantum(params: Dict[str, Any]) -> Dict[str, Any]:
             "subradiant_1p_tau": round(tau_1p_opt, 3),
             "subradiant_2p_tau": round(tau_2p_opt, 3),
             "baseline_1p_tau": round(tau_1p_base, 3),
+            "stress_active": stress_active,
         },
         "chart": chart,
     }
