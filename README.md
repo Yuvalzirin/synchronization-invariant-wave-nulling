@@ -104,3 +104,10 @@ lake build
 ## AI Use Disclosure
 
 This project is a human-directed, AI-assisted research effort. Generative AI systems (including Gemini and automated coding/verification agents) drafted the initial research note (`original/quiet-zones.pdf`), codebase, mathematical derivations, Lean 4 formalizations, and manuscripts under the author's prompting, direction, and iterative oversight. The author is not a domain specialist in mathematical physics or quantum optics; accordingly, formal claims are anchored in machine-checked Lean 4 proofs (zero `sorry`, standard axioms only) and reproducible numerical scripts rather than personal domain authority. Independent review by domain experts—both for physical framing and for novelty against existing literature—remains pending.
+
+---
+
+## License
+
+- **Code, Lean 4 proofs, and TopoNull Studio (`code/`, `lean/`, `app/`, `run_studio.sh`):** Licensed under the **MIT License** (see [`LICENSE`](LICENSE)).
+- **Manuscripts, figures, and datasets (`paper/`, `figures/`, `data/`):** Licensed under **Creative Commons Attribution 4.0 International (CC BY 4.0)** — free to share and adapt with attribution to Yuval Zirin.
